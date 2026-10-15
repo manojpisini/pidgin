@@ -7,3 +7,9 @@ pidgin-implementation-plan.md
 .audit/
 **/__pycache__/
 **/*.egg-info/
+.trailmark/
+.metadata
+**/.venv/
+**/uv.lock
+pidgin-testbed/reports/
+pidgin-testbed/Cargo.lock
