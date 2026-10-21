@@ -151,4 +151,43 @@ mod safety_tests {
         assert!(!result.blocked);
         assert!(result.fired_rules.is_empty());
     }
+
+    #[test]
+    fn sg4_blocks_nested_secrets_windows_paths_and_out_refs() {
+        let (actions, safety, workflows) = load_fixtures();
+        for bad_ref in [
+            "file:config/secrets/prod.yaml",
+            "file:C:\\repo\\.ENV",
+            "file:keys\\deploy.pem",
+        ] {
+            let mut fields = std::collections::BTreeMap::new();
+            fields.insert("wf".into(), crate::ast::FieldValue::Scalar("generic_review".into()));
+            fields.insert("mode".into(), crate::ast::FieldValue::Scalar("draft".into()));
+            fields.insert("in".into(), crate::ast::FieldValue::List(vec![bad_ref.into()]));
+            fields.insert("out".into(), crate::ast::FieldValue::List(vec!["review_notes".into()]));
+            let packet = crate::ast::PgnPacket {
+                directive: crate::ast::Directive::Run,
+                run_id: "unsafe.glob".into(),
+                fields,
+            };
+            let result = check_safety(&packet, &actions, &safety, &workflows);
+            assert!(result.blocked, "expected {bad_ref} to be blocked");
+            assert!(result.fired_rules.contains(&SafetyRuleId::Sg4));
+        }
+
+        // Also block private paths in `out`
+        let mut fields = std::collections::BTreeMap::new();
+        fields.insert("wf".into(), crate::ast::FieldValue::Scalar("generic_review".into()));
+        fields.insert("mode".into(), crate::ast::FieldValue::Scalar("draft".into()));
+        fields.insert("in".into(), crate::ast::FieldValue::List(vec!["file:README.md".into()]));
+        fields.insert("out".into(), crate::ast::FieldValue::List(vec!["file:.env".into()]));
+        let out_packet = crate::ast::PgnPacket {
+            directive: crate::ast::Directive::Run,
+            run_id: "unsafe.out".into(),
+            fields,
+        };
+        let out_res = check_safety(&out_packet, &actions, &safety, &workflows);
+        assert!(out_res.blocked);
+        assert!(out_res.fired_rules.contains(&SafetyRuleId::Sg4));
+    }
 }

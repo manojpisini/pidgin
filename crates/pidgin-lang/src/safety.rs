@@ -87,13 +87,20 @@ pub fn check_safety(
         }
     }
 
-    // SG-4: private path referenced (check unresolved reference strings for now)
-    if let Some(FieldValue::List(references)) = packet.fields.get("in") {
-        for reference in references {
-            // Strip namespace prefix: "file:.env" → ".env"
-            let bare = reference.splitn(2, ':').last().unwrap_or(reference);
-            if matches_private_pattern(bare, &safety_rules.private_paths) {
-                fired_rules.push(SafetyRuleId::Sg4);
+    // SG-4: private path referenced in `in` or `out`
+    for field_name in ["in", "out"] {
+        if let Some(FieldValue::List(references)) = packet.fields.get(field_name) {
+            let mut hit = false;
+            for reference in references {
+                // Strip namespace prefix: "file:.env" -> ".env"
+                let bare = reference.splitn(2, ':').last().unwrap_or(reference);
+                if matches_private_pattern(bare, &safety_rules.private_paths) {
+                    fired_rules.push(SafetyRuleId::Sg4);
+                    hit = true;
+                    break;
+                }
+            }
+            if hit {
                 break;
             }
         }
@@ -113,6 +120,23 @@ pub fn check_safety(
         && !workflow.allowed_modes.contains(mode)
     {
         fired_rules.push(SafetyRuleId::Sg6);
+    }
+
+    // Taint tracking: tainted inputs require human=yes for controlled/high/crit actions
+    let has_taint = match packet.fields.get("taint") {
+        Some(FieldValue::Scalar(s)) => !s.trim().is_empty(),
+        Some(FieldValue::List(items)) => !items.is_empty(),
+        None => false,
+    };
+    if has_taint {
+        human_required = true;
+        let has_human_yes = matches!(
+            packet.fields.get("human"),
+            Some(FieldValue::Scalar(s)) if s == "yes"
+        );
+        if (effective_risk == "high" || effective_risk == "crit") && !has_human_yes {
+            fired_rules.push(SafetyRuleId::Sg3);
+        }
     }
 
     // SG-7: note field is never parsed for instructions (tested implicitly - no action taken)
@@ -161,26 +185,98 @@ fn compute_effective_risk(packet: &PgnPacket, workflows: &WorkflowRegistry) -> S
     }
 }
 
-/// Check if a string matches any private path pattern.
-/// Handles: exact match, `**/` prefix (contains), `*.ext` suffix, `.name` prefix.
+fn normalize_path_for_match(s: &str) -> String {
+    let norm = s.replace('\\', "/").to_ascii_lowercase();
+    // Strip Windows Alternate Data Stream suffix (e.g. `.env::$data` -> `.env`)
+    if let Some(last_slash) = norm.rfind('/') {
+        let dir = &norm[..=last_slash];
+        let base = &norm[last_slash + 1..];
+        let clean_base = base.split(':').next().unwrap_or(base);
+        format!("{}{}", dir, clean_base)
+    } else if norm.len() >= 2 && norm.as_bytes()[1] == b':' && norm.as_bytes()[0].is_ascii_alphabetic() {
+        let drive = &norm[..2];
+        let rest = norm[2..].split(':').next().unwrap_or(&norm[2..]);
+        format!("{}{}", drive, rest)
+    } else {
+        norm.split(':').next().unwrap_or(&norm).to_string()
+    }
+}
+
+fn wildcard_match(pattern: &str, text: &str) -> bool {
+    let p: Vec<char> = pattern.chars().collect();
+    let t: Vec<char> = text.chars().collect();
+    let (mut pi, mut ti) = (0usize, 0usize);
+    let (mut star_pi, mut star_ti) = (None, 0usize);
+
+    while ti < t.len() {
+        if pi < p.len() && (p[pi] == '?' || p[pi] == t[ti]) {
+            pi += 1;
+            ti += 1;
+        } else if pi < p.len() && p[pi] == '*' {
+            star_pi = Some(pi);
+            star_ti = ti;
+            pi += 1;
+        } else if let Some(sp) = star_pi {
+            pi = sp + 1;
+            star_ti += 1;
+            ti = star_ti;
+        } else {
+            return false;
+        }
+    }
+
+    while pi < p.len() && p[pi] == '*' {
+        pi += 1;
+    }
+    pi == p.len()
+}
+
+/// Check if a path/reference matches any private path pattern.
+/// Normalizes separators (`\` -> `/`) and case, and supports `**/`, `*.ext`,
+/// dotfile prefixes (`.env` -> `.env.*`), and `*`/`?` wildcards.
 fn matches_private_pattern(value: &str, patterns: &[String]) -> bool {
-    for pattern in patterns {
-        if value == pattern {
+    let norm_val = normalize_path_for_match(value);
+    let trimmed_val = norm_val.trim_start_matches("./");
+    let segments: Vec<&str> = trimmed_val.split('/').filter(|s| !s.is_empty()).collect();
+
+    for raw_pattern in patterns {
+        let pat = normalize_path_for_match(raw_pattern);
+        if pat.is_empty() {
+            continue;
+        }
+
+        if trimmed_val == pat || wildcard_match(&pat, trimmed_val) {
             return true;
         }
-        if let Some(suffix) = pattern.strip_prefix("**/") {
-            // **/secrets/** → value contains "secrets/"
-            if value.contains(suffix) {
+
+        // Pattern with `**/` prefix or `/**` suffix (e.g. `**/secrets/**`, `**/.ssh/**`)
+        if pat.contains("**") {
+            let core = pat.trim_matches('*').trim_matches('/');
+            if !core.is_empty()
+                && (segments.contains(&core) || trimmed_val.contains(&format!("/{}/", core)) || trimmed_val.starts_with(&format!("{}/", core)))
+            {
                 return true;
             }
-        } else if let Some(ext) = pattern.strip_prefix("*.") {
-            // *.pem → value ends with ".pem"
-            if value.ends_with(&format!(".{}", ext)) {
+            let star_pat = pat.replace("**/", "*").replace("/**", "*");
+            if wildcard_match(&star_pat, trimmed_val) {
                 return true;
             }
-        } else if pattern.starts_with('.') {
-            // .env or .env.* → value == pattern or value starts with pattern + "."
-            if value == pattern || value.starts_with(&format!("{}.", pattern)) {
+        }
+
+        // Extension match (`*.pem`) or filename match against basename
+        if let Some(base) = segments.last() {
+            if wildcard_match(&pat, base) {
+                return true;
+            }
+            if pat.starts_with('.') && (*base == pat || base.starts_with(&format!("{}.", pat))) {
+                return true;
+            }
+        }
+
+        // Directory prefix match (`.ssh/`, `secrets/`)
+        if pat.ends_with('/') {
+            let dir_name = pat.trim_end_matches('/');
+            if segments.contains(&dir_name) {
                 return true;
             }
         }
@@ -196,6 +292,10 @@ pub fn check_resolved_refs_safety(
 ) -> Vec<SafetyRuleId> {
     let mut fired = Vec::new();
     for r in resolved {
+        if r.status == crate::resolver::ResolutionStatus::Forbidden {
+            fired.push(SafetyRuleId::Sg4);
+            continue;
+        }
         let check_str = r
             .resolved_path
             .as_ref()
