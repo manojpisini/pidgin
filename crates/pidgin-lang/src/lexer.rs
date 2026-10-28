@@ -17,7 +17,8 @@ pub fn ident(input: &mut &str) -> ModalResult<String> {
 
 pub fn bare_word(input: &mut &str) -> ModalResult<String> {
     take_while(1..=MAX_FIELD_LENGTH, |c: char| {
-        c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == ':' || c == '.'
+        c.is_ascii_alphanumeric()
+            || matches!(c, '_' | '-' | ':' | '.' | '/' | '#' | '@' | '=' | '+')
     })
     .map(|s: &str| s.to_string())
     .parse_next(input)
@@ -26,7 +27,7 @@ pub fn bare_word(input: &mut &str) -> ModalResult<String> {
 pub fn quoted_string(input: &mut &str) -> ModalResult<String> {
     (
         '"',
-        take_till(0..=MAX_FIELD_LENGTH, |c: char| c == '"'),
+        take_till(0..=MAX_FIELD_LENGTH, |c: char| c == '"' || c == '\0'),
         '"',
     )
         .map(|(_lq, s, _rq): (_, &str, _)| s.to_string())
@@ -83,6 +84,11 @@ pub fn header_line(input: &mut &str) -> ModalResult<(Directive, String)> {
         "result" => Directive::Result,
         "approval" => Directive::Approval,
         "context" => Directive::Context,
+        "delegate" => Directive::Delegate,
+        "progress" => Directive::Progress,
+        "error" => Directive::Error,
+        "cancel" => Directive::Cancel,
+        "batch" => Directive::Batch,
         _ => {
             return Err(winnow::error::ErrMode::Backtrack(
                 winnow::error::ContextError::new(),
