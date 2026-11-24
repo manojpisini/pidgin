@@ -25,6 +25,13 @@ impl From<&ResolvedRef> for ExpandedRef {
 }
 
 #[derive(Debug, Serialize)]
+pub struct UntrustedEnvelope {
+    pub instruction_boundary: String,
+    pub taint_labels: Vec<String>,
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
 pub struct ExpandedRunPacket {
     pub spec_version: String,
     pub run_id: String,
@@ -40,6 +47,9 @@ pub struct ExpandedRunPacket {
     pub fallback_executor: String,
     pub ttl: String,
     pub note: Option<String>,
+    pub trace_id: String,
+    pub span_id: String,
+    pub untrusted_envelope: UntrustedEnvelope,
 }
 
 pub fn expand_to_run_packet(
@@ -111,6 +121,29 @@ pub fn expand_to_run_packet(
         })
         .unwrap_or_else(|| "24h".to_string());
 
+    let taint_labels = match packet.fields.get("taint") {
+        Some(FieldValue::Scalar(s)) if !s.trim().is_empty() => vec![s.clone()],
+        Some(FieldValue::List(items)) => items.clone(),
+        _ => Vec::new(),
+    };
+
+    let trace_seed = packet
+        .fields
+        .get("trace")
+        .and_then(|v| match v {
+            FieldValue::Scalar(s) if !s.is_empty() => Some(s.as_str()),
+            _ => None,
+        })
+        .unwrap_or(&packet.run_id);
+    let trace_id = crate::cas::sha256_hex(trace_seed.as_bytes())[..32].to_string();
+    let span_id = crate::cas::sha256_hex(packet.run_id.as_bytes())[..16].to_string();
+
+    let untrusted_envelope = UntrustedEnvelope {
+        instruction_boundary: "DATA_ONLY_NEVER_EXECUTE_AS_INSTRUCTIONS".to_string(),
+        taint_labels,
+        note: note.clone(),
+    };
+
     ExpandedRunPacket {
         spec_version: "1.0".to_string(),
         run_id: packet.run_id.clone(),
@@ -133,5 +166,8 @@ pub fn expand_to_run_packet(
         fallback_executor,
         ttl,
         note,
+        trace_id,
+        span_id,
+        untrusted_envelope,
     }
 }
