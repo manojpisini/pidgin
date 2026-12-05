@@ -23,6 +23,37 @@ pub fn validate_syntax(packet: &PgnPacket) -> Vec<ValidationError> {
             require_field(packet, "wf", &mut errors);
             require_list_field(packet, "in", &mut errors);
         }
+        Directive::Delegate => {
+            require_field(packet, "wf", &mut errors);
+            require_field(packet, "mode", &mut errors);
+            require_field(packet, "parent", &mut errors);
+            require_list_field(packet, "in", &mut errors);
+            require_list_field(packet, "out", &mut errors);
+        }
+        Directive::Progress => {
+            require_field(packet, "status", &mut errors);
+        }
+        Directive::Error => {
+            require_field(packet, "code", &mut errors);
+            require_field(packet, "message", &mut errors);
+        }
+        Directive::Cancel => {
+            require_field(packet, "reason", &mut errors);
+        }
+        Directive::Batch => {
+            require_list_field(packet, "tasks", &mut errors);
+        }
+    }
+
+    // Optional protocol version check (`pgn_version=1` or `v=1`)
+    if let Some(FieldValue::Scalar(ver)) = packet.fields.get("v").or_else(|| packet.fields.get("pgn_version"))
+        && ver != "1"
+        && ver != "1.0"
+    {
+        errors.push(ValidationError {
+            code: "PGN_E017".to_string(),
+            message: format!("unsupported protocol version '{}'; supported: 1", ver),
+        });
     }
 
     errors

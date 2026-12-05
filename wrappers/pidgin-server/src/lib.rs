@@ -13,8 +13,8 @@ use pidgin_lang::ast::{FieldValue, PgnPacket};
 use pidgin_lang::expander::expand_to_run_packet;
 use pidgin_lang::parser::parse_packet;
 use pidgin_lang::registry::{
-    ActionRegistry, SafetyRules, WorkflowRegistry, load_action_registry, load_safety_rules,
-    load_workflow_registry,
+    ActionRegistry, HostConfigs, RegistryCache, SafetyRules, WorkflowRegistry,
+    load_action_registry, load_safety_rules, load_workflow_registry,
 };
 use pidgin_lang::resolver::{
     ReferenceAliases, ResolutionStatus, ResolvedRef, ResolverContext, load_aliases, resolve_all,
@@ -30,15 +30,19 @@ pub struct AppState {
     pub actions: ActionRegistry,
     pub safety_rules: SafetyRules,
     pub aliases: ReferenceAliases,
+    pub cache: RegistryCache,
 }
 
 impl AppState {
     pub fn load(host: &Path) -> Result<Self, ServerError> {
         let config_dir = host.join(".pidgin");
+        let cache = RegistryCache::new();
+        let host_root = host
+            .canonicalize()
+            .map_err(|e| ServerError::Config(format!("cannot canonicalize host: {}", e)))?;
+        let _ = cache.load(&host_root);
         Ok(Self {
-            host_root: host
-                .canonicalize()
-                .map_err(|e| ServerError::Config(format!("cannot canonicalize host: {}", e)))?,
+            host_root,
             workflows: load_workflow_registry(&config_dir.join("WORKFLOW_REGISTRY.yaml"))
                 .map_err(|e| ServerError::Config(format!("workflow registry: {}", e)))?,
             actions: load_action_registry(&config_dir.join("ACTION_REGISTRY.yaml"))
@@ -47,7 +51,14 @@ impl AppState {
                 .map_err(|e| ServerError::Config(format!("safety rules: {}", e)))?,
             aliases: load_aliases(&config_dir.join("REFERENCE_ALIASES.yaml"))
                 .map_err(|e| ServerError::Config(format!("reference aliases: {}", e)))?,
+            cache,
         })
+    }
+
+    pub fn cached_configs(&self) -> Result<Arc<HostConfigs>, ServerError> {
+        self.cache
+            .load(&self.host_root)
+            .map_err(|e| ServerError::Config(format!("cached registry reload: {}", e)))
     }
 }
 
