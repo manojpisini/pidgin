@@ -421,6 +421,9 @@ pub mod lexer;
 /// newline-escaped) to prevent log injection and CSV injection.
 pub mod logging;
 
+/// Tiered memory store (`working`, `episodic`, `semantic`) with TTL and write-gating.
+pub mod memory;
+
 /// Token estimation and cost metrics — estimates token cost of raw text and
 /// structured packets using configurable models. Also supports comparing the
 /// same handoff expressed as Pidgin vs verbose natural language.
@@ -450,6 +453,24 @@ pub mod router;
 /// protection, workflow validation, mode validation, note isolation,
 /// required-ref checking, and critical-risk dual-packet approval.
 pub mod safety;
+
+/// Portable `.pgnb` handoff archive packing and offline verification.
+pub mod bundle;
+
+/// Deterministic RFC 8949 CBOR encoder for Pidgin packets.
+pub mod cbor;
+
+/// Minimal C ABI for FFI hosts.
+pub mod ffi;
+
+/// Content-addressed blob store (`blob:sha256:<hex>`, `blake3:<hex>`) and hash primitives.
+pub mod cas;
+
+/// Cryptographic handoff receipts and anti-TOCTOU verification.
+pub mod receipt;
+
+/// Run lifecycle state machine, idempotency keys, lineage DAG, and TTL semantics.
+pub mod state;
 
 /// Validator — two-stage validation: syntax validation checks structural
 /// completeness (required fields present, types correct) and schema

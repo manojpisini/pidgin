@@ -289,17 +289,33 @@ pub const DEFAULT_REFERENCE_ALIASES: &str = r#"aliases: {}
 common: {}
 "#;
 
+pub mod approve;
+pub mod batch;
+pub mod blob;
+pub mod bundle;
 pub mod check;
 pub mod context_plan;
+pub mod diff;
+pub mod dispatch;
 pub mod docs;
 pub mod doctor;
 pub mod expand;
+pub mod explain;
 pub mod init;
+pub mod lsp;
 pub mod measure;
+pub mod mem;
+pub mod negotiate;
 pub mod parse;
+pub mod policy_diff;
+pub mod policy_test;
+pub mod record_outcome;
+pub mod replay;
 pub mod resolve;
 pub mod run;
 #[cfg(feature = "server")]
 pub mod serve;
 pub mod validate;
+pub mod verify_ledger;
+pub mod verify_receipt;
 pub mod watch;

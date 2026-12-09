@@ -11,6 +11,9 @@ readme = "README.md"
 keywords = ["pidgin", "agent", "handoff", "protocol", "llm"]
 categories = ["parser-implementations", "web-programming", "config"]
 
+[lib]
+crate-type = ["rlib", "cdylib"]
+
 [dependencies]
 serde = { version = "1.0.228", features = ["derive"] }
 serde_yaml = "=0.9.34"
