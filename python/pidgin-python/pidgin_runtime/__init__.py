@@ -1,4 +1,16 @@
-from .client import check, context_plan, expand, measure, parse, resolve, validate
+from .client import (
+    bundle_verify,
+    check,
+    context_plan,
+    expand,
+    explain,
+    measure,
+    parse,
+    replay,
+    resolve,
+    validate,
+    verify_ledger,
+)
 from .models import (
     ContextPlan,
     ExpandedRef,
@@ -9,13 +21,17 @@ from .models import (
 )
 
 __all__ = [
+    "bundle_verify",
     "check",
     "context_plan",
     "expand",
+    "explain",
     "measure",
     "parse",
+    "replay",
     "resolve",
     "validate",
+    "verify_ledger",
     "ContextPlan",
     "ExpandedRef",
     "ExpandedRunPacket",

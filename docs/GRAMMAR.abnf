@@ -1,0 +1,23 @@
+; Formal ABNF Grammar for Pidgin (.pgn) v1.0
+; RFC 5234 Augmented BNF
+
+packet          = *( comment-line / empty-line ) header-line *( field-line / comment-line / empty-line )
+
+header-line     = "@" directive 1*WSP run-id [ *WSP ] EOL
+directive       = "run" / "result" / "approval" / "context"
+                / "delegate" / "progress" / "error" / "cancel" / "batch"
+run-id          = 1*10000( ALPHA / DIGIT / "_" / "." )
+
+field-line      = field-name "=" field-value [ *WSP ] EOL
+field-name      = 1*10000( ALPHA / DIGIT / "_" )
+field-value     = list-value / scalar-value
+
+list-value      = "[" *WSP [ scalar-value *( *WSP "," *WSP scalar-value ) ] *WSP "]"
+scalar-value    = quoted-string / bare-word
+quoted-string   = DQUOTE *( %x20-21 / %x23-7E / HTAB ) DQUOTE
+bare-word       = 1*10000( ALPHA / DIGIT / "_" / "-" / ":" / "." / "/" / "#" / "@" / "=" / "+" )
+
+comment-line    = *WSP "#" *VCHAR EOL
+empty-line      = *WSP EOL
+EOL             = [ CR ] LF
+WSP             = SP / HTAB

@@ -117,3 +117,29 @@ def context_plan(
     # ponytail: no native ctx-plan exposed yet; always via CLI
     data = _run("context-plan", str(packet_path), "--host", str(host), "--json")
     return ContextPlan.from_mapping(data)
+
+
+def explain(
+    packet_path: str | Path,
+    host: str | Path = ".",
+) -> dict[str, Any]:
+    return dict(_run("explain", str(packet_path), "--host", str(host), "--json"))
+
+
+def verify_ledger(host: str | Path = ".") -> dict[str, Any]:
+    return dict(_run("verify-ledger", "--host", str(host), "--json"))
+
+
+def bundle_verify(bundle_path: str | Path) -> dict[str, Any]:
+    return dict(_run("bundle", "verify", str(bundle_path), "--json"))
+
+
+def replay(run_id: str, host: str | Path = ".", otel: bool = False) -> Any:
+    args = ["replay", run_id, "--host", str(host)]
+    if otel:
+        args.append("--otel")
+        return _run(*args)
+    result = subprocess.run([_binary_path(), *args], capture_output=True, text=True)
+    if result.returncode not in (0, 3):
+        raise PidginError(f"unexpected exit code {result.returncode}: {result.stderr}")
+    return [_json.loads(line) for line in result.stdout.splitlines() if line.strip()]

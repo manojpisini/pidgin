@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/manojpisini/pidgin/schemas/pidgin.schema.json",
+  "title": "Pidgin Expanded Run Packet & Handoff Receipt",
+  "type": "object",
+  "required": [
+    "spec_version",
+    "run_id",
+    "workflow",
+    "mode",
+    "inputs",
+    "outputs",
+    "do_actions",
+    "deny_actions",
+    "effective_risk",
+    "human_required",
+    "recommended_executor",
+    "fallback_executor",
+    "ttl",
+    "untrusted_envelope",
+    "trace_id",
+    "span_id"
+  ],
+  "properties": {
+    "spec_version": { "type": "string", "const": "1.0" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "workflow": { "type": "string" },
+    "mode": { "type": "string" },
+    "effective_risk": { "type": "string", "enum": ["low", "med", "high", "crit"] },
+    "human_required": { "type": "boolean" },
+    "recommended_executor": { "type": "string" },
+    "fallback_executor": { "type": "string" },
+    "ttl": { "type": "string" },
+    "note": { "type": ["string", "null"] },
+    "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "span_id": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+    "untrusted_envelope": {
+      "type": "object",
+      "required": ["instruction_boundary", "taint_labels", "note"],
+      "properties": {
+        "instruction_boundary": { "type": "string" },
+        "taint_labels": { "type": "array", "items": { "type": "string" } },
+        "note": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

@@ -120,3 +120,38 @@ Print usage summary with all available commands.
 ## `pgn --version` / `pgn -V`
 
 Print the installed version.
+
+---
+
+### `pgn blob <put|get|stat>`
+Store, retrieve, or verify integrity of large payloads in `.pidgin/blobs/<2>/<sha256>` (`blob:sha256:<hex>`).
+
+### `pgn approve <approval.pgn> [--host .]`
+Persist a human `@approval` record (`status=ok`, `human=yes`, optional `packet_hash=`, `approver=`, `ttl=`) for SG-9 enforcement.
+
+### `pgn verify-receipt <receipt.json> <packet.pgn> [--host .] [--json]`
+Verify a `HandoffReceipt` against the current `.pgn` packet and resolved files (anti-TOCTOU).
+
+### `pgn replay <run_id> [--host .] [--otel]`
+Print hash-chained ledger events for `run_id`, or export OpenTelemetry-compatible `resourceSpans` JSON with `--otel`.
+
+### `pgn verify-ledger [--host .] [--json]`
+Verify the tamper-evident SHA-256 hash chain in `.pidgin/logs/ledger.jsonl`.
+
+### `pgn explain <file.pgn> [--host .] [--json]`
+Explain why a packet passes or is blocked and suggest the minimal change that would pass.
+
+### `pgn bundle <pack|verify>`
+Pack a `.pgn` packet, resolved blobs, `policy_sha256`, and `HandoffReceipt` into a portable `.pgnb` archive, or verify one offline.
+
+### `pgn diff <old.pgn> <new.pgn> [--json]`
+Compute a delta handoff showing changed and removed fields between two packets.
+
+### `pgn record-outcome <run_id> --workflow <wf> --executor <exec> --success <bool>`
+Record an execution outcome in `.pidgin/logs/outcomes.jsonl` for outcome-aware routing.
+
+### `pgn mem <put|get|prune>`
+Manage tiered memory (`working`, `episodic`, `semantic`) under `.pidgin/memory/`.
+
+### `pgn policy-diff <old_host> <new_host> [--json]`
+Diff two `.pidgin/` policy directories and report `policy_sha256` and rule changes.
