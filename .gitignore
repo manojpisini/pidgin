@@ -13,3 +13,9 @@ pidgin-implementation-plan.md
 **/uv.lock
 pidgin-testbed/reports/
 pidgin-testbed/Cargo.lock
+**/node_modules/
+**/dist/
+.agents
+AGENTS.md
+CLAUE.md
+GEMINI.md
