@@ -56,6 +56,8 @@ enum Cmd {
         pgn: PathBuf,
         #[arg(long, default_value_t = 42)]
         seed: u64,
+        #[arg(long, default_value = "cli")]
+        target: String,
     },
     /// Run AST-first property & mutation fuzzer against pgn CLI
     Fuzz {
@@ -183,8 +185,13 @@ fn main() {
                 std::process::exit(1);
             }
         }
-        Cmd::Cases { file, pgn, seed } => {
-            let results = cases::run_cases_file(&file, &pgn, seed);
+        Cmd::Cases {
+            file,
+            pgn,
+            seed,
+            target,
+        } => {
+            let results = cases::run_cases_file(&file, &pgn, seed, &target);
             report::print_terminal_report(&results);
             if results.iter().any(|r| !r.passed) {
                 std::process::exit(1);

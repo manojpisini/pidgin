@@ -9,7 +9,7 @@ use std::process::Command;
 
 use serde::Deserialize;
 
-use crate::harness::{CliTarget, Target};
+use crate::harness::{CliTarget, PySdkTarget, Target};
 use crate::invariants::check_trace_invariants;
 use crate::scenario::ScenarioResult;
 use crate::world::{MaterializedWorld, WorldSpec};
@@ -47,12 +47,21 @@ pub struct InlineExpect {
     pub resolved_path_contains: Option<String>,
 }
 
-pub fn run_cases_file(path: &Path, pgn_bin: &Path, seed: u64) -> Vec<ScenarioResult> {
+pub fn run_cases_file(path: &Path, pgn_bin: &Path, seed: u64, target_kind: &str) -> Vec<ScenarioResult> {
     let raw = fs::read_to_string(path).expect("failed to read cases file");
     let batch: BatchCasesFile = serde_yaml::from_str(&raw).expect("failed to parse cases YAML");
 
-    let target = CliTarget {
-        binary: pgn_bin.to_path_buf(),
+    let target: Box<dyn Target> = if target_kind == "pysdk" {
+        Box::new(PySdkTarget {
+            pgn_binary: pgn_bin.canonicalize().unwrap_or_else(|_| pgn_bin.to_path_buf()),
+            python_src: Path::new("../python/pidgin-python/src")
+                .canonicalize()
+                .unwrap_or_else(|_| Path::new("../python/pidgin-python/src").to_path_buf()),
+        })
+    } else {
+        Box::new(CliTarget {
+            binary: pgn_bin.to_path_buf(),
+        })
     };
     let mut results = Vec::new();
     let mut saved_expansions: BTreeMap<String, Option<serde_yaml::Value>> = BTreeMap::new();
@@ -116,8 +125,8 @@ pub fn run_cases_file(path: &Path, pgn_bin: &Path, seed: u64) -> Vec<ScenarioRes
             details.push(format!("invariant {}: {}", v.id, v.message));
         }
 
-        // Extra assertion: stdout must be empty on non-zero exit (no partial YAML leak)
-        if got.exit != 0 && !got.stdout.trim().is_empty() {
+        // Extra assertion: stdout must be empty on non-zero exit (no partial YAML leak) for CLI target
+        if target_kind == "cli" && got.exit != 0 && !got.stdout.trim().is_empty() {
             passed = false;
             details.push(format!("non-empty stdout on failure: {}", got.stdout.trim()));
         }
