@@ -58,7 +58,11 @@ pub fn run(file: PathBuf, host: PathBuf, r#out: Option<PathBuf>, json: bool) {
 
     if json {
         let output = serde_json::json!({
+            "schema": 1,
+            "ok": true,
+            "exit": 0,
             "packet": &expanded,
+            "expanded": &expanded,
             "route": &decision,
         });
         println!("{}", serde_json::to_string_pretty(&output).unwrap());

@@ -3,6 +3,9 @@ pub fn run(json: bool) {
     let protocol_version = "1.0";
     if json {
         let out = serde_json::json!({
+            "core": core_version,
+            "cli": core_version,
+            "protocol": 1,
             "core_version": core_version,
             "protocol_version": protocol_version,
         });

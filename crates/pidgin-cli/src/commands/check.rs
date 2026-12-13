@@ -138,7 +138,34 @@ pub fn run(file: PathBuf, host: PathBuf, json: bool, receipt_out: Option<PathBuf
     );
 
     if json {
+        let exit_code = if all_errors.is_empty() {
+            0
+        } else if !syntax_errors.is_empty() || !schema_errors.is_empty() {
+            1
+        } else {
+            2
+        };
+        let stage = if !syntax_errors.is_empty() {
+            "syntax"
+        } else if !schema_errors.is_empty() {
+            "schema"
+        } else if !safety_result.fired_rules.is_empty() {
+            "safety"
+        } else if !all_errors.is_empty() {
+            "resolve"
+        } else {
+            "ok"
+        };
+        let rule = safety_result
+            .fired_rules
+            .first()
+            .map(|r| r.to_string());
         let output = serde_json::json!({
+            "schema": 1,
+            "ok": all_errors.is_empty(),
+            "exit": exit_code,
+            "stage": stage,
+            "rule": rule,
             "file": file.display().to_string(),
             "valid": all_errors.is_empty(),
             "errors": all_errors,

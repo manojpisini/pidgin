@@ -10,6 +10,9 @@ mod commands;
     version
 )]
 struct Cli {
+    /// Output format (`text` or `json`)
+    #[arg(long, global = true)]
+    format: Option<String>,
     #[command(subcommand)]
     command: Commands,
 }
@@ -281,25 +284,26 @@ fn main() {
 #[cfg(feature = "server")]
 async fn run() {
     let cli = Cli::parse();
+    let fj = cli.format.as_deref() == Some("json");
 
     match cli.command {
-        Commands::Parse { file, json } => commands::parse::run(file, json),
-        Commands::Validate { files, host, json } => commands::validate::run(files, host, json),
+        Commands::Parse { file, json } => commands::parse::run(file, json || fj),
+        Commands::Validate { files, host, json } => commands::validate::run(files, host, json || fj),
         Commands::Check {
             file,
             host,
             json,
             receipt,
-        } => commands::check::run(file, host, json, receipt),
-        Commands::Resolve { file, host, json } => commands::resolve::run(file, host, json),
+        } => commands::check::run(file, host, json || fj, receipt),
+        Commands::Resolve { file, host, json } => commands::resolve::run(file, host, json || fj),
         Commands::Expand {
             file,
             host,
             r#out,
             json,
-        } => commands::expand::run(file, host, r#out, json),
-        Commands::ContextPlan { file, host, json } => commands::context_plan::run(file, host, json),
-        Commands::Measure { file, json } => commands::measure::run(file, json),
+        } => commands::expand::run(file, host, r#out, json || fj),
+        Commands::ContextPlan { file, host, json } => commands::context_plan::run(file, host, json || fj),
+        Commands::Measure { file, json } => commands::measure::run(file, json || fj),
         Commands::Run {
             file,
             host,
@@ -348,7 +352,7 @@ async fn run() {
         } => commands::policy_diff::run(old_host, new_host, json),
         Commands::PolicyTest { suite, host } => commands::policy_test::run(suite, host),
         Commands::Batch { file, host, json } => commands::batch::run(file, host, json),
-        Commands::Negotiate { json } => commands::negotiate::run(json),
+        Commands::Negotiate { json } => commands::negotiate::run(json || fj),
         Commands::Dispatch {
             file,
             host,
@@ -357,8 +361,8 @@ async fn run() {
         } => commands::dispatch::run(file, host, exec, dry_run),
         Commands::Lsp { host } => commands::lsp::run(host),
         Commands::Watch { folder, host } => commands::watch::run(folder, host),
-        Commands::Doctor { host, json } => commands::doctor::run(host, json),
-        Commands::Version { json } => commands::version::run(json),
+        Commands::Doctor { host, json } => commands::doctor::run(host, json || fj),
+        Commands::Version { json } => commands::version::run(json || fj),
         Commands::Init { host, force } => commands::init::run(host, force),
         Commands::Docs => commands::docs::run(),
         #[cfg(feature = "server")]
@@ -369,25 +373,26 @@ async fn run() {
 #[cfg(not(feature = "server"))]
 fn run() {
     let cli = Cli::parse();
+    let fj = cli.format.as_deref() == Some("json");
 
     match cli.command {
-        Commands::Parse { file, json } => commands::parse::run(file, json),
-        Commands::Validate { files, host, json } => commands::validate::run(files, host, json),
+        Commands::Parse { file, json } => commands::parse::run(file, json || fj),
+        Commands::Validate { files, host, json } => commands::validate::run(files, host, json || fj),
         Commands::Check {
             file,
             host,
             json,
             receipt,
-        } => commands::check::run(file, host, json, receipt),
-        Commands::Resolve { file, host, json } => commands::resolve::run(file, host, json),
+        } => commands::check::run(file, host, json || fj, receipt),
+        Commands::Resolve { file, host, json } => commands::resolve::run(file, host, json || fj),
         Commands::Expand {
             file,
             host,
             r#out,
             json,
-        } => commands::expand::run(file, host, r#out, json),
-        Commands::ContextPlan { file, host, json } => commands::context_plan::run(file, host, json),
-        Commands::Measure { file, json } => commands::measure::run(file, json),
+        } => commands::expand::run(file, host, r#out, json || fj),
+        Commands::ContextPlan { file, host, json } => commands::context_plan::run(file, host, json || fj),
+        Commands::Measure { file, json } => commands::measure::run(file, json || fj),
         Commands::Run {
             file,
             host,
@@ -436,7 +441,7 @@ fn run() {
         } => commands::policy_diff::run(old_host, new_host, json),
         Commands::PolicyTest { suite, host } => commands::policy_test::run(suite, host),
         Commands::Batch { file, host, json } => commands::batch::run(file, host, json),
-        Commands::Negotiate { json } => commands::negotiate::run(json),
+        Commands::Negotiate { json } => commands::negotiate::run(json || fj),
         Commands::Dispatch {
             file,
             host,
@@ -445,8 +450,8 @@ fn run() {
         } => commands::dispatch::run(file, host, exec, dry_run),
         Commands::Lsp { host } => commands::lsp::run(host),
         Commands::Watch { folder, host } => commands::watch::run(folder, host),
-        Commands::Doctor { host, json } => commands::doctor::run(host, json),
-        Commands::Version { json } => commands::version::run(json),
+        Commands::Doctor { host, json } => commands::doctor::run(host, json || fj),
+        Commands::Version { json } => commands::version::run(json || fj),
         Commands::Init { host, force } => commands::init::run(host, force),
         Commands::Docs => commands::docs::run(),
     }
