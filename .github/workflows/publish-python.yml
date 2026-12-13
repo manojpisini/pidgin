@@ -1,0 +1,68 @@
+name: Publish Python Packages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package directory under python/ (or 'all')"
+        required: true
+        default: "all"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - pidgin-python
+          - pidgin-pydantic
+          - pidgin-langgraph
+          - pidgin-crewai
+          - pidgin-deepagents
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Build wheel and sdist
+        if: github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == matrix.package
+        working-directory: python/${{ matrix.package }}
+        run: uv build --out-dir ../../dist/${{ matrix.package }}
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == matrix.package
+        with:
+          name: dist-${{ matrix.package }}
+          path: dist/${{ matrix.package }}/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - pidgin-python
+          - pidgin-pydantic
+          - pidgin-langgraph
+          - pidgin-crewai
+          - pidgin-deepagents
+    if: github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == matrix.package
+    environment:
+      name: pypi
+      url: https://pypi.org/p/${{ matrix.package }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-${{ matrix.package }}
+          path: dist
+      - name: Publish to PyPI with Trusted Publishing & PEP 740 attestations
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+          attestations: true

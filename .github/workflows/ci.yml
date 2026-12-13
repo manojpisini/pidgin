@@ -25,7 +25,56 @@ jobs:
         run: cargo test --verbose
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
+      - name: Run pgn-sim cases (CLI)
+        working-directory: pidgin-testbed
+        run: cargo run -- cases --target cli --pgn ..\target\debug\pgn.exe
       - name: Security audit
         run: cargo audit
       - name: License check
         run: cargo deny check licenses
+
+  python:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable-x86_64-pc-windows-gnu
+      - name: Add MSYS2 to PATH
+        run: echo "C:\msys64\ucrt64\bin;C:\msys64\mingw64\bin;C:\msys64\usr\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - uses: astral-sh/setup-uv@v5
+      - name: Build pgn binary
+        run: cargo build -p pidgin-cli
+      - name: Test pidgin-python and adapters
+        run: |
+          $env:PGN_BIN = "$PWD\target\debug\pgn.exe"
+          foreach ($pkg in @("python/pidgin-python", "python/pidgin-pydantic", "python/pidgin-langgraph", "python/pidgin-crewai", "python/pidgin-deepagents")) {
+            if (Test-Path $pkg) {
+              Push-Location $pkg
+              uv run pytest
+              Pop-Location
+            }
+          }
+      - name: Run pgn-sim cases (PySdk)
+        working-directory: pidgin-testbed
+        run: cargo run -- cases --target pysdk --pgn ..\target\debug\pgn.exe
+
+  sdks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Verify Go SDK
+        working-directory: sdk/go
+        run: |
+          go build ./...
+          go vet ./...
+      - name: Verify TypeScript SDK
+        working-directory: sdk/typescript
+        run: npx -y typescript tsc --noEmit --target es2022 --module nodenext index.ts
