@@ -1,15 +1,26 @@
 from __future__ import annotations
 
 import re
+from typing import TypedDict
 
 _DIRECTIVE_RE = re.compile(r"^@(run|result|context|approval)\s+(.+)$")
 _FIELD_SCALAR = re.compile(r"^(\w[\w.]*)=([^[].*)$")
 _FIELD_LIST = re.compile(r"^(\w[\w.]*)=\[(.*)\]$")
 
 
-def parse_pgn(text: str) -> dict:
+class ParsedPgnHeader(TypedDict):
+    directive: str
+    run_id: str
+
+
+class ParsedPgn(TypedDict):
+    header: ParsedPgnHeader
+    fields: dict[str, str | list[str]]
+
+
+def parse_pgn(text: str) -> ParsedPgn:
     lines = text.strip().splitlines()
-    header: dict[str, str] | None = None
+    header: ParsedPgnHeader | None = None
     fields: dict[str, str | list[str]] = {}
     for line in lines:
         line = line.strip()
@@ -19,11 +30,10 @@ def parse_pgn(text: str) -> dict:
         if m:
             if header is not None:
                 raise ValueError("duplicate PGN header")
-            header = {}
-            header["directive"] = m.group(1)
-            header["run_id"] = m.group(2).strip()
-            if not header["run_id"]:
+            run_id = m.group(2).strip()
+            if not run_id:
                 raise ValueError("empty PGN run_id")
+            header = ParsedPgnHeader(directive=m.group(1), run_id=run_id)
             continue
         if header is None:
             raise ValueError("missing PGN header")
@@ -43,7 +53,7 @@ def parse_pgn(text: str) -> dict:
         raise ValueError(f"invalid PGN line: {line}")
     if header is None:
         raise ValueError("missing PGN header")
-    return {"header": header, "fields": fields}
+    return ParsedPgn(header=header, fields=fields)
 
 
 def _format_scalar(val: str) -> str:

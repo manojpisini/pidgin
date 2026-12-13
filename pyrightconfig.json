@@ -1,10 +1,40 @@
 {
-  "pythonVersion": "3.11",
+  "pythonVersion": "3.13",
+  "typeCheckingMode": "standard",
   "extraPaths": [
     "python/pidgin-python/src",
-    "python/adapters/pidgin-pydantic",
-    "python/adapters/pidgin-langgraph",
-    "python/adapters/pidgin-crewai",
-    "python/adapters/pidgin-deepagents"
+    "python/adapters/pidgin-pydantic"
+  ],
+  "executionEnvironments": [
+    {
+      "root": "python/pidgin-python",
+      "venvPath": "python/pidgin-python",
+      "venv": ".venv",
+      "extraPaths": ["python/pidgin-python/src"]
+    },
+    {
+      "root": "python/adapters/pidgin-pydantic",
+      "venvPath": "python/adapters/pidgin-pydantic",
+      "venv": ".venv",
+      "extraPaths": ["python/pidgin-python/src", "python/adapters/pidgin-pydantic"]
+    },
+    {
+      "root": "python/adapters/pidgin-langgraph",
+      "venvPath": "python/adapters/pidgin-langgraph",
+      "venv": ".venv",
+      "extraPaths": ["python/pidgin-python/src", "python/adapters/pidgin-pydantic"]
+    },
+    {
+      "root": "python/adapters/pidgin-crewai",
+      "venvPath": "python/adapters/pidgin-crewai",
+      "venv": ".venv",
+      "extraPaths": ["python/pidgin-python/src", "python/adapters/pidgin-pydantic"]
+    },
+    {
+      "root": "python/adapters/pidgin-deepagents",
+      "venvPath": "python/adapters/pidgin-deepagents",
+      "venv": ".venv",
+      "extraPaths": ["python/pidgin-python/src", "python/adapters/pidgin-pydantic"]
+    }
   ]
 }
