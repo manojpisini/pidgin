@@ -9,6 +9,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use serde::{Deserialize, Serialize};
 
 use crate::ast::PgnPacket;
@@ -30,6 +31,10 @@ pub struct HandoffReceipt {
     pub input_hashes: BTreeMap<String, String>,
     pub commitment: String,
     pub signed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ed25519_signature: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ed25519_pubkey: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -54,15 +59,66 @@ fn load_hmac_key(host_root: &Path) -> Option<Vec<u8>> {
         .filter(|k| !k.is_empty())
 }
 
-fn compute_commitment(
+fn parse_hex_exact<const N: usize>(hex: &str) -> Option<[u8; N]> {
+    let s = hex.trim();
+    if s.len() != N * 2 {
+        return None;
+    }
+    let mut out = [0u8; N];
+    for (i, chunk) in s.as_bytes().as_chunks::<2>().0.iter().enumerate() {
+        let hi = (chunk[0] as char).to_digit(16)? as u8;
+        let lo = (chunk[1] as char).to_digit(16)? as u8;
+        out[i] = (hi << 4) | lo;
+    }
+    Some(out)
+}
+
+fn encode_hex(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for &b in bytes {
+        out.push(HEX[(b >> 4) as usize] as char);
+        out.push(HEX[(b & 0x0f) as usize] as char);
+    }
+    out
+}
+
+fn load_ed25519_signing_key(host_root: &Path) -> Option<SigningKey> {
+    if let Ok(env_key) = std::env::var("PIDGIN_RECEIPT_ED25519_SK")
+        && let Some(seed) = parse_hex_exact::<32>(&env_key)
+    {
+        return Some(SigningKey::from_bytes(&seed));
+    }
+    let key_file = host_root.join(".pidgin").join("RECEIPT_ED25519_SK");
+    let raw = std::fs::read_to_string(&key_file).ok()?;
+    parse_hex_exact::<32>(&raw).map(|seed| SigningKey::from_bytes(&seed))
+}
+
+fn load_ed25519_verifying_key(host_root: &Path) -> Option<VerifyingKey> {
+    if let Ok(env_pk) = std::env::var("PIDGIN_RECEIPT_ED25519_PK")
+        && let Some(bytes) = parse_hex_exact::<32>(&env_pk)
+        && let Ok(vk) = VerifyingKey::from_bytes(&bytes)
+    {
+        return Some(vk);
+    }
+    let key_file = host_root.join(".pidgin").join("RECEIPT_ED25519_PK");
+    if let Ok(raw) = std::fs::read_to_string(&key_file)
+        && let Some(bytes) = parse_hex_exact::<32>(&raw)
+        && let Ok(vk) = VerifyingKey::from_bytes(&bytes)
+    {
+        return Some(vk);
+    }
+    load_ed25519_signing_key(host_root).map(|sk| sk.verifying_key())
+}
+
+fn canonical_commitment_payload(
     run_id: &str,
     packet_sha256: &str,
     policy_sha256: &str,
     effective_risk: &str,
     human_required: bool,
     input_hashes: &BTreeMap<String, String>,
-    key: Option<&[u8]>,
-) -> (String, bool) {
+) -> String {
     let mut canonical = format!(
         "v1|{}|{}|{}|{}|{}",
         run_id, packet_sha256, policy_sha256, effective_risk, human_required
@@ -73,6 +129,13 @@ fn compute_commitment(
         canonical.push('=');
         canonical.push_str(v);
     }
+    canonical
+}
+
+fn compute_commitment(
+    canonical: &str,
+    key: Option<&[u8]>,
+) -> (String, bool) {
     if let Some(k) = key {
         (hmac_sha256_hex(k, canonical.as_bytes()), true)
     } else {
@@ -102,16 +165,28 @@ pub fn issue_receipt(
     }
 
     let policy_sha256 = crate::registry::compute_policy_hash(host_root);
-    let key = load_hmac_key(host_root);
-    let (commitment, signed) = compute_commitment(
+    let canonical = canonical_commitment_payload(
         &packet.run_id,
         &packet_sha256,
         &policy_sha256,
         &safety.effective_risk,
         safety.human_required,
         &input_hashes,
-        key.as_deref(),
     );
+    let key = load_hmac_key(host_root);
+    let (commitment, hmac_signed) = compute_commitment(&canonical, key.as_deref());
+    let (ed25519_signature, ed25519_pubkey) = match load_ed25519_signing_key(host_root) {
+        Some(sk) => {
+            let sig = sk.sign(canonical.as_bytes());
+            let pk = sk.verifying_key();
+            (
+                Some(encode_hex(&sig.to_bytes())),
+                Some(encode_hex(pk.as_bytes())),
+            )
+        }
+        None => (None, None),
+    };
+    let signed = hmac_signed || ed25519_signature.is_some();
 
     HandoffReceipt {
         receipt_version: "1.0".to_string(),
@@ -124,6 +199,8 @@ pub fn issue_receipt(
         input_hashes,
         commitment,
         signed,
+        ed25519_signature,
+        ed25519_pubkey,
     }
 }
 
@@ -137,21 +214,39 @@ pub fn verify_receipt(
     let current_packet_hash = sha256_hex(current_packet_text.as_bytes());
     let packet_match = current_packet_hash == receipt.packet_sha256;
 
-    let key = load_hmac_key(host_root);
-    let (expected_commitment, _) = compute_commitment(
+    let canonical = canonical_commitment_payload(
         &receipt.run_id,
         &receipt.packet_sha256,
         &receipt.policy_sha256,
         &receipt.effective_risk,
         receipt.human_required,
         &receipt.input_hashes,
-        key.as_deref(),
     );
-    let commitment_match = if receipt.signed && key.is_none() {
+    let key = load_hmac_key(host_root);
+    let (expected_commitment, _) = compute_commitment(&canonical, key.as_deref());
+    let hmac_or_hash_ok = if receipt.signed && key.is_none() && receipt.ed25519_signature.is_none() {
         false
     } else {
         expected_commitment == receipt.commitment
     };
+    let ed25519_ok = match &receipt.ed25519_signature {
+        Some(sig_hex) => {
+            let sig_ok = parse_hex_exact::<64>(sig_hex).map(|b| Signature::from_bytes(&b));
+            let host_vk = load_ed25519_verifying_key(host_root);
+            match (sig_ok, host_vk) {
+                (Some(sig), Some(vk)) => {
+                    let pubkey_matches = receipt
+                        .ed25519_pubkey
+                        .as_deref()
+                        .is_none_or(|pk| pk == encode_hex(vk.as_bytes()));
+                    pubkey_matches && vk.verify(canonical.as_bytes(), &sig).is_ok()
+                }
+                _ => false,
+            }
+        }
+        None => true,
+    };
+    let commitment_match = hmac_or_hash_ok && ed25519_ok;
 
     let mut mismatched_inputs = Vec::new();
     let mut missing_inputs = Vec::new();
@@ -233,6 +328,55 @@ mod tests {
         let bad_pkt = verify_receipt(&receipt, "@run test.rcpt\nwf=other\nmode=draft\nin=[file:subject.md]\nout=[notes]", &resolved, &dir);
         assert!(!bad_pkt.valid);
         assert!(!bad_pkt.packet_match);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn ed25519_sign_and_verify_roundtrip() {
+        let dir = std::env::temp_dir().join(format!("pidgin_ed25519_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(".pidgin")).unwrap();
+        let file_path = dir.join("subject.md");
+        std::fs::write(&file_path, b"signed content").unwrap();
+
+        let seed = [0x42u8; 32];
+        let sk = SigningKey::from_bytes(&seed);
+        std::fs::write(dir.join(".pidgin/RECEIPT_ED25519_SK"), encode_hex(&seed)).unwrap();
+        std::fs::write(
+            dir.join(".pidgin/RECEIPT_ED25519_PK"),
+            encode_hex(sk.verifying_key().as_bytes()),
+        )
+        .unwrap();
+
+        let pgn = "@run test.ed\nwf=generic_review\nmode=draft\nin=[file:subject.md]\nout=[notes]";
+        let packet = parse_packet(pgn).unwrap();
+        let resolved = vec![ResolvedRef {
+            original: "file:subject.md".into(),
+            namespace: "file".into(),
+            ref_id: "subject.md".into(),
+            resolved_path: Some(file_path),
+            confidence: 1.0,
+            required: true,
+            status: ResolutionStatus::Resolved,
+        }];
+        let safety = SafetyResult {
+            allowed: true,
+            blocked: false,
+            fired_rules: vec![],
+            human_required: false,
+            effective_risk: "low".into(),
+        };
+
+        let mut receipt = issue_receipt(pgn, &packet, &resolved, &safety, &dir);
+        assert!(receipt.signed);
+        assert!(receipt.ed25519_signature.is_some());
+        assert!(verify_receipt(&receipt, pgn, &resolved, &dir).valid);
+
+        receipt.effective_risk = "crit".into();
+        let tampered = verify_receipt(&receipt, pgn, &resolved, &dir);
+        assert!(!tampered.valid);
+        assert!(!tampered.commitment_match);
 
         let _ = std::fs::remove_dir_all(&dir);
     }
