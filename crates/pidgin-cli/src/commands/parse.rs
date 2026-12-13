@@ -1,10 +1,9 @@
-use std::fs;
 use std::path::PathBuf;
 
 use pidgin_lang::parser::parse_packet;
 
 pub fn run(file: PathBuf, json: bool) {
-    let content = match fs::read_to_string(&file) {
+    let content = match super::read_packet_input(&file) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("Error reading file: {}", e);

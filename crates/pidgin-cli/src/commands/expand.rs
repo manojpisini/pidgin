@@ -10,11 +10,11 @@ use pidgin_lang::safety::{check_resolved_refs_safety, check_safety};
 use pidgin_lang::validator::schema::validate_schema;
 use pidgin_lang::validator::syntax::validate_syntax;
 
-use super::{canonicalize_host, get_required_inputs, load_pipeline_configs};
+use super::{canonicalize_host, get_required_inputs, load_pipeline_configs, read_packet_input};
 
 pub fn run(file: PathBuf, host: PathBuf, r#out: Option<PathBuf>, json: bool) {
     let cfg = load_pipeline_configs(&host);
-    let content = fs::read_to_string(&file).unwrap_or_else(|e| {
+    let content = read_packet_input(&file).unwrap_or_else(|e| {
         eprintln!("{}: Error reading file: {}", file.display(), e);
         std::process::exit(1);
     });

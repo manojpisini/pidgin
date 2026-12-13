@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use pidgin_lang::context::build_context_plan;
@@ -10,7 +9,7 @@ use super::{canonicalize_host, get_required_inputs, load_pipeline_configs};
 pub fn run(file: PathBuf, host: PathBuf, json: bool) {
     let cfg = load_pipeline_configs(&host);
     let host_root = canonicalize_host(&host);
-    let content = fs::read_to_string(&file).unwrap_or_else(|e| {
+    let content = super::read_packet_input(&file).unwrap_or_else(|e| {
         eprintln!("{}: Error reading file: {}", file.display(), e);
         std::process::exit(1);
     });

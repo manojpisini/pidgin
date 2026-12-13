@@ -1,24 +1,53 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "pidgin-python"
-version = "0.1.0"
-description = "Python runtime for Pidgin — a thin wrapper around the core protocol runtime"
+dynamic = ["version"]
+description = "Python runtime for Pidgin, a thin wrapper around the core protocol runtime"
+readme = "README.md"
+license = "MIT OR Apache-2.0"
 requires-python = ">=3.11"
+authors = [{ name = "Manoj Pisini", email = "manojpisini.dev@gmail.com" }]
+keywords = ["agents", "handoff", "protocol", "safety", "pidgin"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Typing :: Typed",
+  "Programming Language :: Python :: 3 :: Only",
+  "Operating System :: OS Independent",
+]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/manojpisini/pidgin"
+Source = "https://github.com/manojpisini/pidgin"
+Issues = "https://github.com/manojpisini/pidgin/issues"
+
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "hypothesis>=6", "mypy>=1.10", "ruff>=0.5"]
+
+[tool.setuptools.dynamic]
+version = { attr = "pidgin_runtime.__version__" }
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["pidgin_runtime*"]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pidgin_runtime = ["py.typed"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+asyncio_mode = "auto"
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "PL"]
+ignore = ["PLR0913", "S603"]

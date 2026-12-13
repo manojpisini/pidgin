@@ -17,12 +17,12 @@ use pidgin_lang::state::verify_capability_attenuation;
 use pidgin_lang::validator::schema::validate_schema;
 use pidgin_lang::validator::syntax::validate_syntax;
 
-use super::{canonicalize_host, get_required_inputs, load_pipeline_configs};
+use super::{canonicalize_host, get_required_inputs, load_pipeline_configs, read_packet_input};
 
 pub fn run(file: PathBuf, host: PathBuf, json: bool, receipt_out: Option<PathBuf>) {
     let cfg = load_pipeline_configs(&host);
     let host_root = canonicalize_host(&host);
-    let content = match fs::read_to_string(&file) {
+    let content = match read_packet_input(&file) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("{}: FAIL (read error: {})", file.display(), e);

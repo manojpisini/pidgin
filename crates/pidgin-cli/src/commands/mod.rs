@@ -11,6 +11,17 @@ use pidgin_lang::safety::{check_resolved_refs_safety, check_safety};
 use pidgin_lang::validator::schema::validate_schema;
 use pidgin_lang::validator::syntax::validate_syntax;
 
+pub fn read_packet_input(file: &Path) -> std::io::Result<String> {
+    if file == Path::new("-") {
+        use std::io::Read;
+        let mut buf = String::new();
+        std::io::stdin().read_to_string(&mut buf)?;
+        Ok(buf)
+    } else {
+        fs::read_to_string(file)
+    }
+}
+
 pub fn canonicalize_host(host: &Path) -> PathBuf {
     host.canonicalize().unwrap_or_else(|e| {
         eprintln!(
@@ -318,4 +329,5 @@ pub mod serve;
 pub mod validate;
 pub mod verify_ledger;
 pub mod verify_receipt;
+pub mod version;
 pub mod watch;

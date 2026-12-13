@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use pidgin_lang::ast::{Directive, FieldValue};
@@ -13,7 +12,7 @@ use pidgin_lang::state::verify_capability_attenuation;
 use pidgin_lang::validator::schema::validate_schema;
 use pidgin_lang::validator::syntax::validate_syntax;
 
-use super::{canonicalize_host, get_required_inputs, load_pipeline_configs};
+use super::{canonicalize_host, get_required_inputs, load_pipeline_configs, read_packet_input};
 
 struct ExplainFinding {
     code: String,
@@ -26,7 +25,7 @@ pub fn run(file: PathBuf, host: PathBuf, json: bool) {
     let host_root = canonicalize_host(&host);
     let policy_sha256 = compute_policy_hash(&host_root);
 
-    let content = fs::read_to_string(&file).unwrap_or_else(|e| {
+    let content = read_packet_input(&file).unwrap_or_else(|e| {
         eprintln!("{}: Error reading file: {}", file.display(), e);
         std::process::exit(1);
     });

@@ -19,14 +19,14 @@ use pidgin_lang::state::{RunState, advance_run_state};
 use pidgin_lang::validator::schema::validate_schema;
 use pidgin_lang::validator::syntax::validate_syntax;
 
-use super::{canonicalize_host, get_required_inputs, load_pipeline_configs};
+use super::{canonicalize_host, get_required_inputs, load_pipeline_configs, read_packet_input};
 
 pub fn run(file: PathBuf, host: PathBuf, out: Option<PathBuf>, receipt_out: Option<PathBuf>) {
     let cfg = load_pipeline_configs(&host);
     let host_root = canonicalize_host(&host);
     let run_id;
 
-    let content = fs::read_to_string(&file).unwrap_or_else(|e| {
+    let content = read_packet_input(&file).unwrap_or_else(|e| {
         eprintln!("{}: Error reading file: {}", file.display(), e);
         std::process::exit(1);
     });

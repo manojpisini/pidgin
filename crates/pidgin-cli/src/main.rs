@@ -183,6 +183,14 @@ enum Commands {
     Doctor {
         #[arg(long, default_value = ".")]
         host: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Print core and protocol versions
+    Version {
+        #[arg(long)]
+        json: bool,
     },
 
     /// Scaffold a default .pidgin/ config directory
@@ -349,7 +357,8 @@ async fn run() {
         } => commands::dispatch::run(file, host, exec, dry_run),
         Commands::Lsp { host } => commands::lsp::run(host),
         Commands::Watch { folder, host } => commands::watch::run(folder, host),
-        Commands::Doctor { host } => commands::doctor::run(host),
+        Commands::Doctor { host, json } => commands::doctor::run(host, json),
+        Commands::Version { json } => commands::version::run(json),
         Commands::Init { host, force } => commands::init::run(host, force),
         Commands::Docs => commands::docs::run(),
         #[cfg(feature = "server")]
@@ -436,7 +445,8 @@ fn run() {
         } => commands::dispatch::run(file, host, exec, dry_run),
         Commands::Lsp { host } => commands::lsp::run(host),
         Commands::Watch { folder, host } => commands::watch::run(folder, host),
-        Commands::Doctor { host } => commands::doctor::run(host),
+        Commands::Doctor { host, json } => commands::doctor::run(host, json),
+        Commands::Version { json } => commands::version::run(json),
         Commands::Init { host, force } => commands::init::run(host, force),
         Commands::Docs => commands::docs::run(),
     }

@@ -2,6 +2,7 @@ pub fn run(json: bool) {
     let manifest = serde_json::json!({
         "protocol": "pidgin",
         "version": "1.0",
+        "core_version": env!("CARGO_PKG_VERSION"),
         "directives": [
             "run", "result", "approval", "context",
             "delegate", "progress", "error", "cancel", "batch"

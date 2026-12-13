@@ -1,11 +1,10 @@
-use std::fs;
 use std::path::PathBuf;
 
 use pidgin_lang::metrics::{estimate_tokens, measure_packet};
 use pidgin_lang::parser::parse_packet;
 
 pub fn run(file: PathBuf, json: bool) {
-    let content = fs::read_to_string(&file).unwrap_or_else(|e| {
+    let content = super::read_packet_input(&file).unwrap_or_else(|e| {
         eprintln!("{}: Error reading file: {}", file.display(), e);
         std::process::exit(1);
     });

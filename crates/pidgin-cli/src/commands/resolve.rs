@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use pidgin_lang::parser::parse_packet;
@@ -9,7 +8,7 @@ use super::{canonicalize_host, get_required_inputs, load_pipeline_configs};
 pub fn run(file: PathBuf, host: PathBuf, json: bool) {
     let cfg = load_pipeline_configs(&host);
     let host_root = canonicalize_host(&host);
-    let content = match fs::read_to_string(&file) {
+    let content = match super::read_packet_input(&file) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("{}: Error reading file: {}", file.display(), e);
