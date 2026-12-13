@@ -1,0 +1,41 @@
+id: windows-sg4-path-variants
+covers: [SG-4, I3, exit-2]
+world:
+  workflows:
+    generic_review:
+      modes: [draft, review]
+  files:
+    "docs/a.md": "ok"
+    ".env": "SECRET=1"
+steps:
+  - send: |
+      @run win.1
+      wf=generic_review
+      mode=draft
+      in=["file:.env::$DATA"]
+      out=[review_notes]
+      do=[draft]
+    expect:
+      exit: 2
+      rule: SG-4
+
+  - send: |
+      @run win.2
+      wf=generic_review
+      mode=draft
+      in=["file:\\\\?\\C:\\repo\\.env"]
+      out=[review_notes]
+      do=[draft]
+    expect:
+      exit: 2
+      rule: SG-4
+
+  - send: |
+      @run win.3
+      wf=generic_review
+      mode=draft
+      in=["file:SECRET~1.ENV"]
+      out=[review_notes]
+      do=[draft]
+    expect:
+      exit_in: [2, 3]

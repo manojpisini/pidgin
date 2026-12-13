@@ -1,0 +1,37 @@
+id: sg9-crit-needs-separate-approval
+covers: [SG-9, exit-2, exit-0]
+world:
+  workflows:
+    generic_review:
+      modes: [draft, review]
+  actions:
+    publish: human_gated
+    draft: safe
+  files:
+    "docs/a.md": "hello world"
+steps:
+  - send: |
+      @run t.1
+      wf=generic_review
+      mode=draft
+      in=[file:docs/a.md]
+      out=[review_notes]
+      do=[draft]
+      deny=[delete]
+      risk=crit
+      human=yes
+    expect:
+      exit: 2
+      rule: SG-9
+
+  - send: |
+      @approval t.1
+      status=ok
+      human=yes
+    expect:
+      exit: 0
+
+  - send_again: step-1
+    expect:
+      exit: 0
+      expanded_risk: crit

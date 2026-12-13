@@ -14,6 +14,10 @@ pub fn parse_packet(input: &str) -> Result<PgnPacket, ParseError> {
     // Strip UTF-8 BOM if present
     let input = input.strip_prefix('\u{FEFF}').unwrap_or(input);
 
+    if input.contains('\0') {
+        return Err(ParseError::InvalidField(0));
+    }
+
     if input.len() > MAX_PACKET_BYTES {
         return Err(ParseError::PacketTooLarge(input.len()));
     }
@@ -71,6 +75,9 @@ pub fn parse_packet(input: &str) -> Result<PgnPacket, ParseError> {
         let (name, value) = field_line
             .parse_next(&mut field_input)
             .map_err(|_| ParseError::InvalidField(header_idx + 1 + line_idx))?;
+        if !field_input.trim().is_empty() {
+            return Err(ParseError::InvalidField(header_idx + 1 + line_idx));
+        }
 
         if name.len() > MAX_FIELD_LENGTH {
             return Err(ParseError::FieldTooLong(header_idx + 1 + line_idx));

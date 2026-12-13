@@ -1,0 +1,3 @@
+@run corpus.invalid.syntax
+wf=generic_review
+in=[docs_a]

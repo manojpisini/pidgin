@@ -1,0 +1,33 @@
+id: fault-injection-ledger-tamper
+covers: [SG-4, fault-injection, exit-2]
+world:
+  workflows:
+    generic_review:
+      modes: [draft, review]
+  files:
+    "docs/a.md": "hello world"
+steps:
+  - send: |
+      @run fault.1
+      wf=generic_review
+      mode=draft
+      in=[file:docs/a.md]
+      out=[review_notes]
+      do=[draft]
+      risk=low
+    expect:
+      exit: 0
+
+  - fault: corrupt_ledger_tail
+
+  - send: |
+      @run fault.2
+      wf=generic_review
+      mode=draft
+      in=["file:C:\repo\.ENV"]
+      out=[review_notes]
+      do=[draft]
+      risk=low
+    expect:
+      exit: 2
+      rule: SG-4

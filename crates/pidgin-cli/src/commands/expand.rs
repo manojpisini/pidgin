@@ -4,12 +4,13 @@ use std::path::PathBuf;
 use pidgin_lang::expander::expand_to_run_packet;
 use pidgin_lang::logging::{LogEvent, log_event};
 use pidgin_lang::parser::parse_packet;
+use pidgin_lang::resolver::{ResolverContext, resolve_all};
 use pidgin_lang::router::{explain_route, route};
-use pidgin_lang::safety::check_safety;
+use pidgin_lang::safety::{check_resolved_refs_safety, check_safety};
 use pidgin_lang::validator::schema::validate_schema;
 use pidgin_lang::validator::syntax::validate_syntax;
 
-use super::load_pipeline_configs;
+use super::{canonicalize_host, get_required_inputs, load_pipeline_configs};
 
 pub fn run(file: PathBuf, host: PathBuf, r#out: Option<PathBuf>, json: bool) {
     let cfg = load_pipeline_configs(&host);
@@ -36,8 +37,24 @@ pub fn run(file: PathBuf, host: PathBuf, r#out: Option<PathBuf>, json: bool) {
     }
 
     let safety = check_safety(&packet, &cfg.actions, &cfg.safety_rules, &cfg.workflows);
+    if safety.blocked {
+        eprintln!("{}: Blocked by safety: {:?}", file.display(), safety.fired_rules);
+        std::process::exit(2);
+    }
+    let host_root = canonicalize_host(&host);
+    let ctx = ResolverContext {
+        host_root,
+        aliases: cfg.aliases,
+        required_inputs: get_required_inputs(&packet, &cfg.workflows),
+    };
+    let resolved = resolve_all(&packet, &ctx);
+    let post_safety = check_resolved_refs_safety(&resolved, &cfg.safety_rules.private_paths);
+    if !post_safety.is_empty() {
+        eprintln!("{}: Blocked by safety after resolution: {:?}", file.display(), post_safety);
+        std::process::exit(2);
+    }
     let decision = route(&packet, &cfg.workflows, &safety);
-    let expanded = expand_to_run_packet(&packet, &[], &safety, &cfg.workflows);
+    let expanded = expand_to_run_packet(&packet, &resolved, &safety, &cfg.workflows);
 
     if json {
         let output = serde_json::json!({

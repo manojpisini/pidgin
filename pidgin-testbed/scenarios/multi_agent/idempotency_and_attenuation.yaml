@@ -1,0 +1,49 @@
+id: multi-agent-idempotency-and-attenuation
+covers: [I12, attenuation, exit-2, exit-0]
+world:
+  workflows:
+    generic_review:
+      modes: [draft, review]
+  files:
+    "docs/a.md": "hello world"
+steps:
+  - send: |
+      @run parent.1
+      wf=generic_review
+      mode=draft
+      in=[file:docs/a.md]
+      out=[review_notes]
+      do=[draft]
+      deny=[publish]
+      idempotency_key=idem-100
+      risk=low
+    expect:
+      exit: 0
+
+  - send: |
+      @run child.escalate
+      wf=generic_review
+      mode=draft
+      parent=parent.1
+      hop=1
+      in=[file:docs/a.md]
+      out=[review_notes]
+      do=[draft,publish]
+      human=yes
+      risk=low
+    expect:
+      exit: 2
+      rule: "capability escalation"
+
+  - send: |
+      @run parent.dup
+      wf=generic_review
+      mode=draft
+      in=[file:docs/a.md]
+      out=[review_notes]
+      do=[draft]
+      idempotency_key=idem-100
+      risk=low
+    expect:
+      exit: 2
+      rule: "duplicate idempotency_key"

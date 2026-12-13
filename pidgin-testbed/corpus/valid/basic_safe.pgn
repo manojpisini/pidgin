@@ -1,0 +1,9 @@
+@run corpus.valid.basic
+wf=generic_review
+mode=draft
+in=[docs_a]
+out=[review_notes]
+do=[draft,review]
+deny=[publish,delete]
+risk=low
+human=no

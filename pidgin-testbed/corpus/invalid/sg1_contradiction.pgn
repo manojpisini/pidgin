@@ -1,0 +1,9 @@
+@run corpus.invalid.sg1
+wf=generic_review
+mode=draft
+in=[docs_a]
+out=[review_notes]
+do=[draft,publish]
+deny=[publish]
+risk=med
+human=yes
