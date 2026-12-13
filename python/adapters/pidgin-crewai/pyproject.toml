@@ -7,7 +7,7 @@ name = "pidgin-crewai"
 version = "0.1.0"
 description = "CrewAI tool wrappers for Pidgin"
 requires-python = ">=3.11"
-dependencies = ["pidgin-pydantic>=0.1.0"]
+dependencies = ["pidgin-pydantic>=0.1.0", "pidgin-python>=0.2.0"]
 
 [project.optional-dependencies]
 crewai = ["crewai>=0.100"]

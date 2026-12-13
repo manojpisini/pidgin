@@ -1,0 +1,10 @@
+{
+  "pythonVersion": "3.11",
+  "extraPaths": [
+    "python/pidgin-python/src",
+    "python/adapters/pidgin-pydantic",
+    "python/adapters/pidgin-langgraph",
+    "python/adapters/pidgin-crewai",
+    "python/adapters/pidgin-deepagents"
+  ]
+}

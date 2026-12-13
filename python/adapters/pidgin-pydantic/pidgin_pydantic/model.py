@@ -59,7 +59,11 @@ class PgnBaseModel(BaseModel):
         kwargs: dict[str, Any] = {}
         pgn_to_model: dict[str, str] = {}
         for field_name, field_info in cls.model_fields.items():
-            extra = (field_info.json_schema_extra or {}) if field_info.json_schema_extra else {}
+            extra = (
+                field_info.json_schema_extra
+                if isinstance(field_info.json_schema_extra, dict)
+                else {}
+            )
             pgn_key = extra.get("pgn_field", field_name)
             pgn_to_model[str(pgn_key)] = field_name
         for pgn_key, value in parsed["fields"].items():
@@ -81,7 +85,11 @@ class PgnBaseModel(BaseModel):
             if value is None:
                 continue
             field_info = model_fields[field_name]
-            extra = (field_info.json_schema_extra or {}) if field_info.json_schema_extra else {}
+            extra = (
+                field_info.json_schema_extra
+                if isinstance(field_info.json_schema_extra, dict)
+                else {}
+            )
             pgn_key = extra.get("pgn_field", field_name)
             if isinstance(value, bool):
                 fields[str(pgn_key)] = "yes" if value else "no"
