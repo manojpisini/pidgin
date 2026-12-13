@@ -46,6 +46,12 @@ def parse_pgn(text: str) -> dict:
     return {"header": header, "fields": fields}
 
 
+def _format_scalar(val: str) -> str:
+    if not val or any(c.isspace() or c in '[],#"' for c in val):
+        return '"' + val.replace('"', "'") + '"'
+    return val
+
+
 def to_pgn(
     run_id: str,
     directive: str = "run",
@@ -53,12 +59,13 @@ def to_pgn(
 ) -> str:
     lines = [f"@{directive} {run_id}"]
     if fields:
-        for key, value in fields.items():
+        for key in sorted(fields):
+            value = fields[key]
             if value is None:
                 continue
             if isinstance(value, list):
-                items = ", ".join(value)
+                items = ", ".join(_format_scalar(v) for v in value)
                 lines.append(f"{key}=[{items}]")
             else:
-                lines.append(f"{key}={value}")
+                lines.append(f"{key}={_format_scalar(value)}")
     return "\n".join(lines) + "\n"

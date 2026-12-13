@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pidgin-langgraph"
 version = "0.1.0"
-description = "LangGraph integration for the Pidgin agent handoff protocol (PGN)"
+description = "LangGraph StateGraph integration for Pidgin"
 requires-python = ">=3.11"
-dependencies = [
-    "pidgin-pydantic>=0.1",
-    "langgraph>=0.4",
-    "langchain-core>=0.3",
-]
+dependencies = ["pidgin-pydantic>=0.1.0"]
+
+[project.optional-dependencies]
+langgraph = ["langgraph>=0.2"]
+dev = ["pytest>=8"]
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -20,6 +20,6 @@ include = ["pidgin_langgraph*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
-[tool.ruff]
-line-length = 100
-target-version = "py311"
+[tool.uv.sources]
+pidgin-pydantic = { path = "../pidgin-pydantic", editable = true }
+pidgin-python = { path = "../../pidgin-python", editable = true }

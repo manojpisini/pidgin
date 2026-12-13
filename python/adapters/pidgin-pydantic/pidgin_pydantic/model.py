@@ -2,15 +2,23 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .parser import parse_pgn, to_pgn
 
 
 class PgnPacket(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     run_id: str = ""
     directive: str = "run"
     fields: dict[str, Any] = Field(default_factory=dict)
+
+    def validate_with_core(self, host: str = ".") -> Any:
+        """Delegate authoritative validation and safety checking to `pidgin_runtime.Pidgin`."""
+        from pidgin_runtime import Pidgin
+
+        return Pidgin(host=host).check(self.to_pgn())
 
     @classmethod
     def from_pgn(cls, text: str) -> PgnPacket:

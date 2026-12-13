@@ -5,51 +5,77 @@ from typing import Any
 
 from pidgin_pydantic import PgnPacket
 
-try:
-    from pidgin_runtime import resolve as _resolve_refs
-except ImportError:
 
-    def _resolve_refs(  # type: ignore[misc]
-        packet_path: str | Path, host: str = "."
-    ) -> list[Any]:
-        raise RuntimeError("pidgin-python is required for PGN resolution")
+def _check_with_core(packet: str | Path, host: str = ".") -> tuple[bool, str]:
+    try:
+        from pidgin_runtime import Pidgin
+    except ImportError:
+        return True, ""
+    verdict = Pidgin(host=host).check_result(packet)
+    if verdict.ok:
+        return True, ""
+    rule = verdict.safety.fired_rules[0] if verdict.safety and verdict.safety.fired_rules else ""
+    detail = "; ".join(verdict.errors) if verdict.errors else f"exit={verdict.exit_code}"
+    return False, f"BLOCKED ({rule or verdict.exit_code}): {detail}"
 
 
 class PgnReadTool:
-    """Read and parse a PGN packet from a file.
-
-    Mix this into a crewai.BaseTool subclass or use as standalone.
-    """
+    """Read, safety-check, and parse a PGN packet from a file (with SG-7 note isolation)."""
 
     name: str = "pgn_read"
     description: str = (
-        "Read a .pgn packet file and return its contents as structured fields. "
-        "Input: path to a .pgn file. Output: run_id, directive, and all packet fields."
+        "Read and safety-check a .pgn packet file and return structured fields. "
+        "Input: path to a .pgn file and optional host directory."
     )
 
-    def _run(self, file_path: str) -> str:
-        pkt = PgnPacket.from_pgn(Path(file_path).read_text(encoding="utf-8"))
+    def _run(self, file_path: str, host: str = ".") -> str:
+        raw = Path(file_path).read_text(encoding="utf-8")
+        ok, err = _check_with_core(raw, host=host)
+        if not ok:
+            return err
+        pkt = PgnPacket.from_pgn(raw)
         lines = [f"run_id: {pkt.run_id}", f"directive: {pkt.directive}"]
         for k, v in pkt.fields.items():
-            lines.append(f"{k}: {v}")
+            if k == "note":
+                # SG-7 stance: never pass `note` as unisolated instruction text
+                lines.append(f"[UNTRUSTED_DATA_ONLY note]: {v}")
+            else:
+                lines.append(f"{k}: {v}")
         return "\n".join(lines)
 
 
 class PgnWriteTool:
-    """Write a PGN result packet to a file."""
+    """Validate via safety gate and write a PGN result packet to a file."""
 
     name: str = "pgn_write"
     description: str = (
-        "Write a PGN result packet to a .pgn file. "
-        "Input: JSON with 'path' (output file path), 'run_id', "
-        "'status' (completed/failed), and optional 'note'."
+        "Validate and write a PGN result packet to a .pgn file. "
+        "Input: path, run_id, workflow, status, and optional note."
     )
 
-    def _run(self, path: str, run_id: str = "", status: str = "completed", note: str = "") -> str:
-        pkt = PgnPacket(run_id=run_id, directive="result", fields={"status": status})
+    def _run(
+        self,
+        path: str,
+        run_id: str = "",
+        status: str = "ok",
+        wf: str = "generic_review",
+        out: list[str] | None = None,
+        note: str = "",
+        host: str = ".",
+    ) -> str:
+        fields: dict[str, Any] = {
+            "wf": wf,
+            "out": out or ["review_notes"],
+            "status": status,
+        }
         if note:
-            pkt.fields["note"] = note
-        Path(path).write_text(pkt.to_pgn(), encoding="utf-8")
+            fields["note"] = note
+        pkt = PgnPacket(run_id=run_id, directive="result", fields=fields)
+        text = pkt.to_pgn()
+        ok, err = _check_with_core(text, host=host)
+        if not ok:
+            return err
+        Path(path).write_text(text, encoding="utf-8")
         return f"wrote result packet to {path}"
 
 
@@ -59,30 +85,26 @@ class PgnResolveTool:
     name: str = "pgn_resolve"
     description: str = (
         "Resolve file/alias references in a PGN packet. "
-        "Input: path to a .pgn file and optional host directory. "
-        "Output: resolution status for each reference."
+        "Input: path to a .pgn file and optional host directory."
     )
 
     def _run(self, file_path: str, host: str = ".") -> str:
-        refs = _resolve_refs(file_path, host=host)
-        out = []
-        for r in refs:
-            out.append(f"  {r.original} → {r.status} at {r.resolved_path or '?'}")
+        from pidgin_runtime import Pidgin, PidginError
+
+        try:
+            refs = Pidgin(host=host).resolve(Path(file_path))
+        except PidginError as exc:
+            return f"BLOCKED: {exc}"
+        out = [f"  {r.reference} -> {r.status} at {r.resolved_path or '?'}" for r in refs]
         return "\n".join(out) if out else "no references found"
 
 
-# ponytail: crewai lazy-import wrapper — crewai 1.15.5 has a Python 3.13 import bug
-# in crewai.rag.__init__.py. Users on Python <=3.12 can call as_crewai_tool()
-# directly. Once crewai fixes the import chain this can be a BaseTool subclass.
 def as_crewai_tool(pgn_tool: PgnReadTool | PgnWriteTool | PgnResolveTool) -> Any:
-    """Wrap a pidgin-crewai tool as a crewai.BaseTool for use in a Crew.
-
-    Requires crewai>=0.100 and Python <=3.12 (crewai 1.15.5 broken on 3.13).
-    """
+    """Wrap a pidgin-crewai tool as a crewai.BaseTool for use in a Crew."""
     try:
         from crewai.tools import BaseTool
-    except ImportError:
-        raise ImportError("crewai is not available; install with `pip install crewai`")
+    except ImportError as exc:
+        raise ImportError("crewai is not available; install `pidgin-crewai[crewai]`") from exc
 
     class _CrewaiWrapper(BaseTool):  # type: ignore[misc]
         name: str = pgn_tool.name
