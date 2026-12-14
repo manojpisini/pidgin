@@ -12,3 +12,5 @@ crate-type = ["cdylib"]
 [dependencies]
 pidgin-lang = { path = "../pidgin-lang" }
 pyo3 = { version = "0.23", features = ["extension-module"] }
+
+[workspace]

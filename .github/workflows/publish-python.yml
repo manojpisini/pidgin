@@ -50,7 +50,7 @@ jobs:
           - pidgin-langgraph
           - pidgin-crewai
           - pidgin-deepagents
-    if: github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == matrix.package
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
     environment:
       name: pypi
       url: https://pypi.org/p/${{ matrix.package }}
@@ -58,10 +58,12 @@ jobs:
       id-token: write
     steps:
       - uses: actions/download-artifact@v4
+        if: github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == matrix.package
         with:
           name: dist-${{ matrix.package }}
           path: dist
       - name: Publish to PyPI with Trusted Publishing & PEP 740 attestations
+        if: github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == matrix.package
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist

@@ -77,4 +77,6 @@ jobs:
           go vet ./...
       - name: Verify TypeScript SDK
         working-directory: sdk/typescript
-        run: npx -y typescript tsc --noEmit --target es2022 --module nodenext index.ts
+        run: |
+          npm install --no-save --ignore-scripts
+          npx tsc
