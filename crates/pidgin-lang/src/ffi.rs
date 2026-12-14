@@ -7,10 +7,8 @@ use std::path::Path;
 use crate::cbor::encode_packet_cbor;
 use crate::expander::expand_to_run_packet;
 use crate::parser::parse_packet;
-use crate::registry::{
-    compute_policy_hash, load_action_registry, load_safety_rules, load_workflow_registry,
-};
-use crate::resolver::{ResolutionStatus, ResolverContext, load_aliases, resolve_all};
+use crate::registry::{compute_policy_hash, global_registry_cache};
+use crate::resolver::{ResolutionStatus, ResolverContext, resolve_all};
 use crate::router::route;
 use crate::safety::{check_resolved_refs_safety, check_safety};
 use crate::validator::schema::validate_schema;
@@ -146,28 +144,16 @@ pub unsafe extern "C" fn pidgin_check_json(
         return if host_root_utf8.is_null() { -1 } else { 4 };
     };
     let host_root = Path::new(host_str);
-    let config_dir = host_root.join(".pidgin");
-    let Ok(workflows) = load_workflow_registry(&config_dir.join("WORKFLOW_REGISTRY.yaml")) else {
+    let Ok(cfg) = global_registry_cache().load(host_root) else {
         write_out_string(
             out_json,
-            serde_json::json!({"schema": 1, "ok": false, "exit": 4, "stage": "config", "errors": ["failed to load WORKFLOW_REGISTRY.yaml"]}).to_string(),
+            r#"{"schema":1,"ok":false,"exit":4,"stage":"config","errors":["failed to load host .pidgin/ registries"]}"#.to_string(),
         );
         return 4;
     };
-    let Ok(actions) = load_action_registry(&config_dir.join("ACTION_REGISTRY.yaml")) else {
-        write_out_string(
-            out_json,
-            serde_json::json!({"schema": 1, "ok": false, "exit": 4, "stage": "config", "errors": ["failed to load ACTION_REGISTRY.yaml"]}).to_string(),
-        );
-        return 4;
-    };
-    let Ok(safety_rules) = load_safety_rules(&config_dir.join("SAFETY_RULES.yaml")) else {
-        write_out_string(
-            out_json,
-            serde_json::json!({"schema": 1, "ok": false, "exit": 4, "stage": "config", "errors": ["failed to load SAFETY_RULES.yaml"]}).to_string(),
-        );
-        return 4;
-    };
+    let workflows = &cfg.workflows;
+    let actions = &cfg.actions;
+    let safety_rules = &cfg.safety;
 
     let packet = match parse_packet(input) {
         Ok(p) => p,
@@ -185,12 +171,12 @@ pub unsafe extern "C" fn pidgin_check_json(
         .map(|e| format!("[{}] {}", e.code, e.message))
         .collect();
     errors.extend(
-        validate_schema(&packet, &workflows)
+        validate_schema(&packet, workflows)
             .into_iter()
             .map(|e| format!("[{}] {}", e.code, e.message)),
     );
     let valid = errors.is_empty();
-    let safety = check_safety(&packet, &actions, &safety_rules, &workflows);
+    let safety = check_safety(&packet, actions, safety_rules, workflows);
     let exit_code = if !valid {
         1
     } else if safety.blocked {
@@ -240,19 +226,17 @@ pub unsafe extern "C" fn pidgin_expand_json(
         return if host_root_utf8.is_null() { -1 } else { 4 };
     };
     let host_root = Path::new(host_str);
-    let config_dir = host_root.join(".pidgin");
-    let (Ok(workflows), Ok(actions), Ok(safety_rules), Ok(aliases)) = (
-        load_workflow_registry(&config_dir.join("WORKFLOW_REGISTRY.yaml")),
-        load_action_registry(&config_dir.join("ACTION_REGISTRY.yaml")),
-        load_safety_rules(&config_dir.join("SAFETY_RULES.yaml")),
-        load_aliases(&config_dir.join("REFERENCE_ALIASES.yaml")),
-    ) else {
+    let Ok(cfg) = global_registry_cache().load(host_root) else {
         write_out_string(
             out_json,
-            serde_json::json!({"schema": 1, "ok": false, "exit": 4, "stage": "config", "errors": ["failed to load host .pidgin/ registries"]}).to_string(),
+            r#"{"schema":1,"ok":false,"exit":4,"stage":"config","errors":["failed to load host .pidgin/ registries"]}"#.to_string(),
         );
         return 4;
     };
+    let workflows = &cfg.workflows;
+    let actions = &cfg.actions;
+    let safety_rules = &cfg.safety;
+    let aliases = cfg.aliases.clone();
 
     let packet = match parse_packet(input) {
         Ok(p) => p,
@@ -270,7 +254,7 @@ pub unsafe extern "C" fn pidgin_expand_json(
         .map(|e| format!("[{}] {}", e.code, e.message))
         .collect();
     errors.extend(
-        validate_schema(&packet, &workflows)
+        validate_schema(&packet, workflows)
             .into_iter()
             .map(|e| format!("[{}] {}", e.code, e.message)),
     );
@@ -282,7 +266,7 @@ pub unsafe extern "C" fn pidgin_expand_json(
         return 1;
     }
 
-    let safety = check_safety(&packet, &actions, &safety_rules, &workflows);
+    let safety = check_safety(&packet, actions, safety_rules, workflows);
     if safety.blocked {
         let rule = safety.fired_rules.first().map(|r| r.to_string());
         write_out_string(
@@ -327,8 +311,8 @@ pub unsafe extern "C" fn pidgin_expand_json(
         return 3;
     }
 
-    let decision = route(&packet, &workflows, &safety);
-    let expanded = expand_to_run_packet(&packet, &resolved, &safety, &workflows);
+    let decision = route(&packet, workflows, &safety);
+    let expanded = expand_to_run_packet(&packet, &resolved, &safety, workflows);
     let json = serde_json::json!({
         "schema": 1,
         "ok": true,

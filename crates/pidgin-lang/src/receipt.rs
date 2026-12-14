@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+#[cfg(not(target_arch = "wasm32"))]
+use rand_core::OsRng;
 use serde::{Deserialize, Serialize};
 
 use crate::ast::PgnPacket;
@@ -109,6 +111,35 @@ fn load_ed25519_verifying_key(host_root: &Path) -> Option<VerifyingKey> {
         return Some(vk);
     }
     load_ed25519_signing_key(host_root).map(|sk| sk.verifying_key())
+}
+
+/// Generate a fresh Ed25519 keypair under `.pidgin/RECEIPT_ED25519_SK` and `.pidgin/RECEIPT_ED25519_PK`.
+/// Returns `(pubkey_hex, sk_path, pk_path)`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn generate_ed25519_keypair(
+    host_root: &Path,
+    force: bool,
+) -> Result<(String, std::path::PathBuf, std::path::PathBuf), String> {
+    let cfg_dir = host_root.join(".pidgin");
+    std::fs::create_dir_all(&cfg_dir).map_err(|e| format!("failed to create .pidgin dir: {e}"))?;
+    let sk_path = cfg_dir.join("RECEIPT_ED25519_SK");
+    let pk_path = cfg_dir.join("RECEIPT_ED25519_PK");
+    if !force && (sk_path.exists() || pk_path.exists()) {
+        return Err(
+            "Ed25519 receipt keypair already exists (pass --force to overwrite)".to_string(),
+        );
+    }
+    let mut seed = [0u8; 32];
+    rand_core::RngCore::fill_bytes(&mut OsRng, &mut seed);
+    let sk = SigningKey::from_bytes(&seed);
+    let pk = sk.verifying_key();
+    let sk_hex = encode_hex(&sk.to_bytes());
+    let pk_hex = encode_hex(pk.as_bytes());
+    std::fs::write(&sk_path, format!("{sk_hex}\n"))
+        .map_err(|e| format!("failed to write signing key: {e}"))?;
+    std::fs::write(&pk_path, format!("{pk_hex}\n"))
+        .map_err(|e| format!("failed to write verifying key: {e}"))?;
+    Ok((pk_hex, sk_path, pk_path))
 }
 
 fn canonical_commitment_payload(

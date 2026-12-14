@@ -196,6 +196,22 @@ enum Commands {
         json: bool,
     },
 
+    /// Generate an Ed25519 keypair for signing handoff receipts
+    Keygen {
+        #[arg(long, default_value = ".")]
+        host: PathBuf,
+        #[arg(long)]
+        force: bool,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Persistent newline-delimited JSON stdin/stdout server (zero spawn overhead)
+    StdioServer {
+        #[arg(long, default_value = ".")]
+        host: PathBuf,
+    },
+
     /// Scaffold a default .pidgin/ config directory
     Init {
         #[arg(long, default_value = ".")]
@@ -363,6 +379,8 @@ async fn run() {
         Commands::Watch { folder, host } => commands::watch::run(folder, host),
         Commands::Doctor { host, json } => commands::doctor::run(host, json || fj),
         Commands::Version { json } => commands::version::run(json || fj),
+        Commands::Keygen { host, force, json } => commands::keygen::run(host, force, json || fj),
+        Commands::StdioServer { host } => commands::stdio_server::run(host),
         Commands::Init { host, force } => commands::init::run(host, force),
         Commands::Docs => commands::docs::run(),
         #[cfg(feature = "server")]
@@ -452,6 +470,8 @@ fn run() {
         Commands::Watch { folder, host } => commands::watch::run(folder, host),
         Commands::Doctor { host, json } => commands::doctor::run(host, json || fj),
         Commands::Version { json } => commands::version::run(json || fj),
+        Commands::Keygen { host, force, json } => commands::keygen::run(host, force, json || fj),
+        Commands::StdioServer { host } => commands::stdio_server::run(host),
         Commands::Init { host, force } => commands::init::run(host, force),
         Commands::Docs => commands::docs::run(),
     }

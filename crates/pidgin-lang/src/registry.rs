@@ -186,6 +186,12 @@ impl RegistryCache {
     }
 }
 
+/// Process-wide mtime-invalidated registry cache for FFI, batch, and server callers.
+pub fn global_registry_cache() -> &'static RegistryCache {
+    static CACHE: std::sync::OnceLock<RegistryCache> = std::sync::OnceLock::new();
+    CACHE.get_or_init(RegistryCache::new)
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct CustomPolicyRule {
     pub id: String,

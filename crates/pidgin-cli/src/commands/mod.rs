@@ -313,6 +313,7 @@ pub mod doctor;
 pub mod expand;
 pub mod explain;
 pub mod init;
+pub mod keygen;
 pub mod lsp;
 pub mod measure;
 pub mod mem;
@@ -326,6 +327,7 @@ pub mod resolve;
 pub mod run;
 #[cfg(feature = "server")]
 pub mod serve;
+pub mod stdio_server;
 pub mod validate;
 pub mod verify_ledger;
 pub mod verify_receipt;
