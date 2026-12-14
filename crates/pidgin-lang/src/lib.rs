@@ -1,3 +1,6 @@
+#![warn(rustdoc::broken_intra_doc_links)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 //! # Pidgin — A Compact Agent Handoff Protocol & Runtime
 //!
 //! Pidgin is a minimal, local-first protocol runtime for structured, validated
@@ -290,12 +293,14 @@
 //! as part of their workflow, getting structured, validated handoffs without
 //! leaving the MCP protocol.
 //!
-//! ## Python SDK
+//! ## Python SDK & Native Bindings
 //!
-//! The Python SDK (scaffolded in `python/`) wraps the `pgn` binary via
-//! subprocess, giving Python-based orchestrators (LangChain, CrewAI,
-//! custom scripts) typed Pydantic models for packets, safety results, and
-//! expanded output. PyO3 bindings are on the roadmap.
+//! `python/pidgin-python` (`pidgin_runtime`) provides a zero-dependency
+//! `Pidgin` / `AsyncPidgin` client over `pgn`, paired with framework adapters
+//! (`pidgin-pydantic`, `pidgin-langgraph`, `pidgin-crewai`, `pidgin-deepagents`).
+//! Native in-process Python bindings live in `crates/pidgin-pyo3` (`maturin`),
+//! and C/Go/TypeScript hosts can use [`ffi`] (`include/pidgin.h`) or
+//! `pgn stdio-server` for zero-spawn execution.
 //!
 //! # Host Configuration
 //!
@@ -321,12 +326,16 @@
 //! | Command | Action |
 //! |---------|--------|
 //! | `init` | Scaffold `.pidgin/` directory |
+//! | `keygen` | Generate Ed25519 receipt keypair under `.pidgin/` |
 //! | `parse <path>` | Lex and parse, print AST |
 //! | `validate <path>` | Syntax + schema validation |
 //! | `check <path>` | Full guard: validate → safety → resolve |
 //! | `resolve <path>` | Expand short references |
 //! | `expand <path>` | Full pipeline → executable YAML |
-//! | `run <path>` | Full pipeline + structured logging |
+//! | `run <path>` | Full pipeline + structured logging + receipt |
+//! | `verify-receipt` | Verify HMAC-SHA256 / Ed25519 receipt (anti-TOCTOU) |
+//! | `explain <path>` | Explain pass/block reasons and minimal fix |
+//! | `stdio-server` | Persistent newline-delimited JSON server (`stdin`/`stdout`) |
 //! | `measure <path>` | Estimate token cost |
 //! | `serve` | Optional HTTP API/dashboard when built with `--features server` |
 //! | `context-plan <path>` | Build retrieval plan |
@@ -350,16 +359,41 @@
 //! pidgin-lang = "0.1"
 //! ```
 //!
-//! Then compose your own pipeline:
+//! Then compose your own pipeline using [`parser::parse_packet`],
+//! [`validator::syntax::validate_syntax`], [`safety::check_safety`],
+//! [`resolver::resolve_all`], [`expander::expand_to_run_packet`], and
+//! [`receipt::issue_receipt`]:
 //!
 //! ```rust
+//! use pidgin_lang::cbor::encode_packet_cbor;
 //! use pidgin_lang::parser::parse_packet;
-//! use pidgin_lang::safety::check_safety;
-//! use pidgin_lang::expander::expand_to_run_packet;
+//! use pidgin_lang::validator::syntax::validate_syntax;
 //!
-//! let packet = parse_packet("@run my.task\nwf=generic_review\nmode=draft")
-//!     .expect("valid packet");
+//! let packet = parse_packet(
+//!     "@run my.task\nwf=generic_review\nmode=draft\nin=[file:docs/a.md]\nout=[notes]\ndo=[draft]\ndeny=[publish]\nrisk=low\nhuman=yes",
+//! )
+//! .expect("valid packet");
+//!
+//! assert!(validate_syntax(&packet).is_empty());
+//! let digest = packet.canonical_sha256();
+//! let cbor = encode_packet_cbor(&packet);
+//! assert_eq!(digest.len(), 64);
+//! assert!(!cbor.is_empty());
 //! ```
+//!
+//! Key enterprise subsystems:
+//!
+//! - **Registry caching**: [`registry::RegistryCache`] and [`registry::global_registry_cache`]
+//!   cache parsed `.pidgin/*.yaml` registries in memory with `mtime` invalidation.
+//! - **Anti-TOCTOU receipts**: [`receipt::issue_receipt`] and [`receipt::verify_receipt`]
+//!   commit to packet bytes, policy hash, and resolved input digests with HMAC-SHA256
+//!   and Ed25519 ([`receipt::generate_ed25519_keypair`]).
+//! - **Content-addressed storage & bundles**: [`cas`] and [`bundle`] pack and verify
+//!   offline `.pgnb` handoff archives.
+//! - **State & memory**: [`state`] tracks run lifecycle, idempotency, and capability
+//!   attenuation; [`memory`] enforces write-gated tiered memory (`working`, `episodic`, `semantic`).
+//! - **FFI & WASM**: [`ffi`] exports a C ABI (`include/pidgin.h`), and the crate builds
+//!   cleanly for `wasm32-unknown-unknown`.
 //!
 //! Every stage function is public and well-typed. You can:
 //!

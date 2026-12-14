@@ -18,7 +18,7 @@ pub enum BlobCommand {
         #[arg(long)]
         json: bool,
     },
-    /// Retrieve a blob by sha256 digest (or 'blob:sha256:<hex>')
+    /// Retrieve a blob by sha256 digest (or `blob:sha256:<hex>`)
     Get {
         digest: String,
         #[arg(long, default_value = ".")]
