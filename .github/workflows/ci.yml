@@ -53,6 +53,8 @@ jobs:
       - name: Test pidgin-python and adapters
         run: |
           $env:PGN_BIN = "$PWD\target\debug\pgn.exe"
+          & $env:PGN_BIN init --host .
+          if (Test-Path examples\fixture_workspace) { & $env:PGN_BIN init --host examples\fixture_workspace }
           foreach ($pkg in @("python/pidgin-python", "python/adapters/pidgin-pydantic", "python/adapters/pidgin-langgraph", "python/adapters/pidgin-crewai", "python/adapters/pidgin-deepagents")) {
             if (Test-Path $pkg) {
               Push-Location $pkg
