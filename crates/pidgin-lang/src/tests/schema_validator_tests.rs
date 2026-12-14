@@ -2,14 +2,13 @@
 #[allow(clippy::module_inception)]
 mod schema_validator_tests {
     use crate::parser::parse_packet;
-    use crate::registry::load_workflow_registry;
     use crate::validator::schema::validate_schema;
-    use std::path::Path;
 
     fn load_workflows() -> crate::registry::WorkflowRegistry {
-        let path =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.pidgin/WORKFLOW_REGISTRY.yaml");
-        load_workflow_registry(&path).unwrap()
+        serde_yaml::from_str(
+            "workflows:\n  generic_review:\n    description: Review\n    risk_default: med\n    allowed_modes: [draft, review, approval]\n    required_inputs: [primary_subject, source_refs]\n    expected_outputs: [review_notes]\n    recommended_executor: claude-code\n    fallback_executor: opencode\n",
+        )
+        .unwrap()
     }
 
     #[test]

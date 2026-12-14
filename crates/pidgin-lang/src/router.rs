@@ -205,7 +205,7 @@ pub fn route_with_outcomes(
 mod tests {
     use super::*;
     use crate::parser::parse_packet;
-    use crate::registry::load_workflow_registry;
+
 
     #[test]
     fn outcome_aware_router_promotes_fallback() {
@@ -213,8 +213,10 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
-        let wf_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.pidgin/WORKFLOW_REGISTRY.yaml");
-        let workflows = load_workflow_registry(&wf_path).unwrap();
+        let workflows: WorkflowRegistry = serde_yaml::from_str(
+            "workflows:\n  generic_review:\n    description: Review\n    risk_default: med\n    allowed_modes: [draft, review, approval]\n    required_inputs: [primary_subject, source_refs]\n    expected_outputs: [review_notes]\n    recommended_executor: claude-code\n    fallback_executor: opencode\n",
+        )
+        .unwrap();
         let pkt = parse_packet("@run test.rt\nwf=generic_review\nmode=draft\nin=[a]\nout=[b]").unwrap();
         let safety = SafetyResult {
             allowed: true,

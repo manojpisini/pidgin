@@ -2,21 +2,25 @@
 #[allow(clippy::module_inception)]
 mod safety_tests {
     use crate::parser::parse_packet;
-    use crate::registry::{load_action_registry, load_safety_rules, load_workflow_registry};
     use crate::safety::{SafetyRuleId, check_safety};
-    use std::path::Path;
 
     fn load_fixtures() -> (
         crate::registry::ActionRegistry,
         crate::registry::SafetyRules,
         crate::registry::WorkflowRegistry,
     ) {
-        let configs_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.pidgin");
-        let action_registry =
-            load_action_registry(&configs_dir.join("ACTION_REGISTRY.yaml")).unwrap();
-        let safety_rules = load_safety_rules(&configs_dir.join("SAFETY_RULES.yaml")).unwrap();
-        let workflow_registry =
-            load_workflow_registry(&configs_dir.join("WORKFLOW_REGISTRY.yaml")).unwrap();
+        let action_registry = serde_yaml::from_str(
+            "safe: [read, retrieve, summarize, classify, draft, review, score, rank, flag, compare, extract, package, validate, log, index]\ncontrolled: [patch, move, rename, update, append, reindex, optimize, compress, expand, rerank]\nhuman_gated: [publish, send, delete, moderate, archive, credential, approve, reject, promote_memory, change_policy, external_action]\n",
+        )
+        .unwrap();
+        let safety_rules = serde_yaml::from_str(
+            "private_paths: [\".env\", \".env.*\", \"*.key\", \"*.pem\", \".git/\", \"**/secrets/**\", \"**/.ssh/**\"]\nhuman_required:\n  actions: [publish, send, delete, moderate, credential, promote_memory, external_action]\n  risk_levels: [high, crit]\n",
+        )
+        .unwrap();
+        let workflow_registry = serde_yaml::from_str(
+            "workflows:\n  generic_review:\n    description: Review\n    risk_default: med\n    allowed_modes: [draft, review, approval]\n    required_inputs: [primary_subject, source_refs]\n    expected_outputs: [review_notes]\n    recommended_executor: claude-code\n    fallback_executor: opencode\n",
+        )
+        .unwrap();
         (action_registry, safety_rules, workflow_registry)
     }
 

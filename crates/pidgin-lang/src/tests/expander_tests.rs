@@ -3,17 +3,17 @@
 mod expander_tests {
     use std::collections::BTreeMap;
     use std::path::Path;
-
     use crate::ast::{Directive, FieldValue, PgnPacket};
     use crate::expander::{ExpandedRef, expand_to_run_packet};
-    use crate::registry::{WorkflowRegistry, load_workflow_registry};
+    use crate::registry::WorkflowRegistry;
     use crate::resolver::{ResolutionStatus, ResolvedRef};
     use crate::safety::SafetyResult;
 
     fn test_workflows() -> WorkflowRegistry {
-        let path =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.pidgin/WORKFLOW_REGISTRY.yaml");
-        load_workflow_registry(&path).unwrap()
+        serde_yaml::from_str(
+            "workflows:\n  generic_review:\n    description: Review\n    risk_default: med\n    allowed_modes: [draft, review, approval]\n    required_inputs: [primary_subject, source_refs]\n    expected_outputs: [review_notes]\n    recommended_executor: claude-code\n    fallback_executor: opencode\n",
+        )
+        .unwrap()
     }
 
     fn default_safety() -> SafetyResult {
