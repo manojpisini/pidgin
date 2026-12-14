@@ -15,7 +15,8 @@ pidgin-testbed/reports/
 pidgin-testbed/Cargo.lock
 **/node_modules/
 **/dist/
+**/pnpm-lock.yaml
 .agents
 AGENTS.md
-CLAUE.md
+CLAUDE.md
 GEMINI.md
