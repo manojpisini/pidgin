@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pidgin-crewai"
-version = "0.1.0"
+version = "0.2.0"
 description = "CrewAI tool wrappers for Pidgin"
 requires-python = ">=3.11"
 dependencies = ["pidgin-pydantic>=0.1.0", "pidgin-python>=0.2.0"]
