@@ -1,0 +1,46 @@
+name: Nightly Hardening (Fuzz & Mutants)
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      fuzz_seconds:
+        description: "Fuzzing duration per target (seconds)"
+        required: false
+        default: "120"
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: nightly
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+      - name: Fuzz lexer and parser
+        working-directory: pidgin-testbed/fuzz
+        run: |
+          if [ -d fuzz_targets ]; then
+            for target in fuzz_targets/*.rs; do
+              name=$(basename "$target" .rs)
+              cargo +nightly fuzz run "$name" -- -max_total_time=${{ github.event.inputs.fuzz_seconds || '120' }}
+            done
+          else
+            echo "No fuzz_targets directory found; running smoke property tests instead."
+            cargo test --workspace
+          fi
+
+  mutants:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+      - name: Install cargo-mutants
+        run: cargo install cargo-mutants --locked
+      - name: Run mutation tests against pidgin-lang
+        run: cargo mutants -p pidgin-lang --no-times -- --test-threads=2
