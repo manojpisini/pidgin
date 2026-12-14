@@ -1,15 +1,15 @@
 use std::path::Path;
 
-use pidgin_lang::bundle::{pack_bundle, verify_bundle};
-use pidgin_lang::cas::put_blob_bytes;
-use pidgin_lang::context::build_context_plan;
-use pidgin_lang::memory::{MemoryTier, check_memory_write_gate, put_memory};
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::registry::{ActionRegistry, SafetyRules, WorkflowRegistry};
-use pidgin_lang::resolver::{ReferenceAliases, ResolutionStatus, ResolverContext, resolve_all};
-use pidgin_lang::safety::{SafetyRuleId, check_safety};
-use pidgin_lang::validator::schema::validate_schema;
-use pidgin_lang::validator::syntax::validate_syntax;
+use pidgin_protocol::bundle::{pack_bundle, verify_bundle};
+use pidgin_protocol::cas::put_blob_bytes;
+use pidgin_protocol::context::build_context_plan;
+use pidgin_protocol::memory::{MemoryTier, check_memory_write_gate, put_memory};
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::registry::{ActionRegistry, SafetyRules, WorkflowRegistry};
+use pidgin_protocol::resolver::{ReferenceAliases, ResolutionStatus, ResolverContext, resolve_all};
+use pidgin_protocol::safety::{SafetyRuleId, check_safety};
+use pidgin_protocol::validator::schema::validate_schema;
+use pidgin_protocol::validator::syntax::validate_syntax;
 
 #[test]
 fn conformance_end_to_end_suite() {
@@ -56,7 +56,7 @@ fn conformance_end_to_end_suite() {
     std::fs::create_dir_all(&tmp).unwrap();
     let subject = tmp.join("subject.txt");
     std::fs::write(&subject, b"alpha\nbeta\ngamma\n").unwrap();
-    let subject_hash = pidgin_lang::cas::sha256_file(&subject).unwrap();
+    let subject_hash = pidgin_protocol::cas::sha256_file(&subject).unwrap();
     let blob = put_blob_bytes(&tmp, b"large payload").unwrap();
     put_memory(&tmp, "k1", MemoryTier::Semantic, "v1", "test", 0.9, Some("1h")).unwrap();
 

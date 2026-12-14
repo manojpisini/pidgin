@@ -1,10 +1,10 @@
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::safety::check_safety;
-use pidgin_lang::validator::schema::validate_schema;
-use pidgin_lang::validator::syntax::validate_syntax;
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::safety::check_safety;
+use pidgin_protocol::validator::schema::validate_schema;
+use pidgin_protocol::validator::syntax::validate_syntax;
 
 use super::load_pipeline_configs;
 

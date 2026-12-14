@@ -1,11 +1,11 @@
 use std::ffi::{CStr, CString};
 
-use pidgin_lang::ffi::{
+use pidgin_protocol::ffi::{
     pidgin_canonical_pgn, pidgin_cbor_encode, pidgin_check_json, pidgin_expand_json,
     pidgin_free_bytes, pidgin_free_string, pidgin_parse_json, pidgin_version,
 };
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::validator::syntax::validate_syntax;
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::validator::syntax::validate_syntax;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 

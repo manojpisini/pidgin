@@ -1,4 +1,4 @@
-use pidgin_lang::parser::parse_packet;
+use pidgin_protocol::parser::parse_packet;
 use proptest::prelude::*;
 
 proptest! {

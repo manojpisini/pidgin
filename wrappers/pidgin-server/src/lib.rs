@@ -9,20 +9,20 @@ use axum::routing::{get, post};
 use serde::Serialize;
 use tokio::net::TcpListener;
 
-use pidgin_lang::ast::{FieldValue, PgnPacket};
-use pidgin_lang::expander::expand_to_run_packet;
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::registry::{
+use pidgin_protocol::ast::{FieldValue, PgnPacket};
+use pidgin_protocol::expander::expand_to_run_packet;
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::registry::{
     ActionRegistry, HostConfigs, RegistryCache, SafetyRules, WorkflowRegistry,
     load_action_registry, load_safety_rules, load_workflow_registry,
 };
-use pidgin_lang::resolver::{
+use pidgin_protocol::resolver::{
     ReferenceAliases, ResolutionStatus, ResolvedRef, ResolverContext, load_aliases, resolve_all,
 };
-use pidgin_lang::router::{explain_route, route};
-use pidgin_lang::safety::{SafetyResult, check_resolved_refs_safety, check_safety};
-use pidgin_lang::validator::schema::validate_schema;
-use pidgin_lang::validator::syntax::validate_syntax;
+use pidgin_protocol::router::{explain_route, route};
+use pidgin_protocol::safety::{SafetyResult, check_resolved_refs_safety, check_safety};
+use pidgin_protocol::validator::schema::validate_schema;
+use pidgin_protocol::validator::syntax::validate_syntax;
 
 pub struct AppState {
     pub host_root: PathBuf,

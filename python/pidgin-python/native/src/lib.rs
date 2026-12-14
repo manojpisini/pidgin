@@ -3,15 +3,15 @@ use std::path::Path;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
-use pidgin_lang::expander::expand_to_run_packet;
-use pidgin_lang::metrics::{estimate_tokens, measure_packet};
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::registry::{load_action_registry, load_safety_rules, load_workflow_registry};
-use pidgin_lang::resolver::{load_aliases, resolve_all, ResolverContext};
-use pidgin_lang::router::{explain_route, route};
-use pidgin_lang::safety::check_safety;
-use pidgin_lang::validator::schema::validate_schema;
-use pidgin_lang::validator::syntax::validate_syntax;
+use pidgin_protocol::expander::expand_to_run_packet;
+use pidgin_protocol::metrics::{estimate_tokens, measure_packet};
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::registry::{load_action_registry, load_safety_rules, load_workflow_registry};
+use pidgin_protocol::resolver::{load_aliases, resolve_all, ResolverContext};
+use pidgin_protocol::router::{explain_route, route};
+use pidgin_protocol::safety::check_safety;
+use pidgin_protocol::validator::schema::validate_schema;
+use pidgin_protocol::validator::syntax::validate_syntax;
 
 fn serde_to_py(py: Python, value: serde_json::Value) -> PyResult<PyObject> {
     let s = serde_json::to_string(&value).map_err(|e| {
@@ -45,21 +45,21 @@ fn load_configs(host: &Path) -> PyResult<PipelineConfig> {
 }
 
 struct PipelineConfig {
-    workflows: pidgin_lang::registry::WorkflowRegistry,
-    actions: pidgin_lang::registry::ActionRegistry,
-    safety_rules: pidgin_lang::registry::SafetyRules,
-    aliases: pidgin_lang::resolver::ReferenceAliases,
+    workflows: pidgin_protocol::registry::WorkflowRegistry,
+    actions: pidgin_protocol::registry::ActionRegistry,
+    safety_rules: pidgin_protocol::registry::SafetyRules,
+    aliases: pidgin_protocol::resolver::ReferenceAliases,
 }
 
 fn get_required_inputs(
-    packet: &pidgin_lang::ast::PgnPacket,
-    workflows: &pidgin_lang::registry::WorkflowRegistry,
+    packet: &pidgin_protocol::ast::PgnPacket,
+    workflows: &pidgin_protocol::registry::WorkflowRegistry,
 ) -> Vec<String> {
     packet
         .fields
         .get("wf")
         .and_then(|v| match v {
-            pidgin_lang::ast::FieldValue::Scalar(s) => workflows.workflows.get(s),
+            pidgin_protocol::ast::FieldValue::Scalar(s) => workflows.workflows.get(s),
             _ => None,
         })
         .map(|w| w.required_inputs.clone())
@@ -78,8 +78,8 @@ fn parse(content: &str) -> PyResult<PyObject> {
             (
                 k.clone(),
                 match v {
-                    pidgin_lang::ast::FieldValue::Scalar(s) => serde_json::Value::String(s.clone()),
-                    pidgin_lang::ast::FieldValue::List(items) => serde_json::Value::Array(
+                    pidgin_protocol::ast::FieldValue::Scalar(s) => serde_json::Value::String(s.clone()),
+                    pidgin_protocol::ast::FieldValue::List(items) => serde_json::Value::Array(
                         items
                             .iter()
                             .map(|s| serde_json::Value::String(s.clone()))
@@ -155,10 +155,10 @@ fn check(content: &str, host: &str) -> PyResult<PyObject> {
                 "resolution": resolved.iter().map(|r| serde_json::json!({
                     "original": r.original, "namespace": r.namespace, "ref_id": r.ref_id,
                     "status": match r.status {
-                        pidgin_lang::resolver::ResolutionStatus::Resolved => "RESOLVED",
-                        pidgin_lang::resolver::ResolutionStatus::Missing => "MISSING",
-                        pidgin_lang::resolver::ResolutionStatus::Unresolved => "UNRESOLVED",
-                        pidgin_lang::resolver::ResolutionStatus::Forbidden => "FORBIDDEN",
+                        pidgin_protocol::resolver::ResolutionStatus::Resolved => "RESOLVED",
+                        pidgin_protocol::resolver::ResolutionStatus::Missing => "MISSING",
+                        pidgin_protocol::resolver::ResolutionStatus::Unresolved => "UNRESOLVED",
+                        pidgin_protocol::resolver::ResolutionStatus::Forbidden => "FORBIDDEN",
                     },
                     "required": r.required,
                     "path": r.resolved_path.as_ref().map(|p| p.display().to_string()),
@@ -189,10 +189,10 @@ fn resolve(content: &str, host: &str) -> PyResult<PyObject> {
             serde_json::json!({
                 "original": r.original, "namespace": r.namespace, "ref_id": r.ref_id,
                 "status": match r.status {
-                    pidgin_lang::resolver::ResolutionStatus::Resolved => "RESOLVED",
-                    pidgin_lang::resolver::ResolutionStatus::Missing => "MISSING",
-                    pidgin_lang::resolver::ResolutionStatus::Unresolved => "UNRESOLVED",
-                    pidgin_lang::resolver::ResolutionStatus::Forbidden => "FORBIDDEN",
+                    pidgin_protocol::resolver::ResolutionStatus::Resolved => "RESOLVED",
+                    pidgin_protocol::resolver::ResolutionStatus::Missing => "MISSING",
+                    pidgin_protocol::resolver::ResolutionStatus::Unresolved => "UNRESOLVED",
+                    pidgin_protocol::resolver::ResolutionStatus::Forbidden => "FORBIDDEN",
                 },
                 "required": r.required, "confidence": r.confidence,
                 "path": r.resolved_path.as_ref().map(|p| p.display().to_string()),

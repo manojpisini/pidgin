@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use pidgin_lang::logging::verify_ledger_chain;
+use pidgin_protocol::logging::verify_ledger_chain;
 
 use super::canonicalize_host;
 

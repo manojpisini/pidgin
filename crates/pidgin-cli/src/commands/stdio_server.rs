@@ -2,7 +2,7 @@ use std::ffi::{CStr, CString};
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 
-use pidgin_lang::ffi::{
+use pidgin_protocol::ffi::{
     pidgin_canonical_pgn, pidgin_check_json, pidgin_expand_json, pidgin_free_string,
     pidgin_parse_json,
 };

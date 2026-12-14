@@ -18,15 +18,15 @@ jobs:
           - os: windows-latest
             target: x86_64-pc-windows-gnu
             pgn_bin: pgn.exe
-            cdylib: pidgin_lang.dll
+            cdylib: pidgin_protocol.dll
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             pgn_bin: pgn
-            cdylib: libpidgin_lang.so
+            cdylib: libpidgin_protocol.so
           - os: macos-latest
             target: aarch64-apple-darwin
             pgn_bin: pgn
-            cdylib: libpidgin_lang.dylib
+            cdylib: libpidgin_protocol.dylib
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +38,7 @@ jobs:
         if: runner.os == 'Windows'
         run: echo "C:\msys64\ucrt64\bin;C:\msys64\mingw64\bin;C:\msys64\usr\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Build release binaries and C cdylib
-        run: cargo build --release -p pidgin-lang -p pidgin-cli --target ${{ matrix.target }}
+        run: cargo build --release -p pidgin-protocol -p pidgin-cli --target ${{ matrix.target }}
       - name: Package native bundle
         shell: bash
         run: |
@@ -59,12 +59,12 @@ jobs:
         with:
           toolchain: stable
           target: wasm32-unknown-unknown
-      - name: Build pidgin-lang wasm32
-        run: cargo build --release -p pidgin-lang --target wasm32-unknown-unknown
+      - name: Build pidgin-protocol wasm32
+        run: cargo build --release -p pidgin-protocol --target wasm32-unknown-unknown
       - uses: actions/upload-artifact@v4
         with:
           name: pidgin-wasm32
-          path: target/wasm32-unknown-unknown/release/pidgin_lang.wasm
+          path: target/wasm32-unknown-unknown/release/pidgin_protocol.wasm
 
   build-pyo3:
     runs-on: ubuntu-latest

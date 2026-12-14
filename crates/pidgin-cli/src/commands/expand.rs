@@ -1,14 +1,14 @@
 use std::fs;
 use std::path::PathBuf;
 
-use pidgin_lang::expander::expand_to_run_packet;
-use pidgin_lang::logging::{LogEvent, log_event};
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::resolver::{ResolverContext, resolve_all};
-use pidgin_lang::router::{explain_route, route};
-use pidgin_lang::safety::{check_resolved_refs_safety, check_safety};
-use pidgin_lang::validator::schema::validate_schema;
-use pidgin_lang::validator::syntax::validate_syntax;
+use pidgin_protocol::expander::expand_to_run_packet;
+use pidgin_protocol::logging::{LogEvent, log_event};
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::resolver::{ResolverContext, resolve_all};
+use pidgin_protocol::router::{explain_route, route};
+use pidgin_protocol::safety::{check_resolved_refs_safety, check_safety};
+use pidgin_protocol::validator::schema::validate_schema;
+use pidgin_protocol::validator::syntax::validate_syntax;
 
 use super::{canonicalize_host, get_required_inputs, load_pipeline_configs, read_packet_input};
 

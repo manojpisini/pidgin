@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use pidgin_lang::receipt::generate_ed25519_keypair;
+use pidgin_protocol::receipt::generate_ed25519_keypair;
 
 pub fn run(host: PathBuf, force: bool, json: bool) {
     match generate_ed25519_keypair(&host, force) {

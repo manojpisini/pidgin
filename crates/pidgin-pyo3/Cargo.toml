@@ -2,7 +2,7 @@
 name = "pidgin-pyo3"
 version = "0.1.0"
 edition = "2024"
-description = "Native Python bindings for pidgin-lang via PyO3 and maturin"
+description = "Native Python bindings for pidgin-protocol via PyO3 and maturin"
 license = "MIT OR Apache-2.0"
 
 [lib]
@@ -10,7 +10,7 @@ name = "_pidgin_native"
 crate-type = ["cdylib"]
 
 [dependencies]
-pidgin-lang = { path = "../pidgin-lang" }
+pidgin-protocol = { path = "../pidgin-protocol" }
 pyo3 = { version = "0.23", features = ["extension-module", "abi3-py311"] }
 
 [workspace]

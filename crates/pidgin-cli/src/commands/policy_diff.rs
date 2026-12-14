@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use pidgin_lang::registry::{
+use pidgin_protocol::registry::{
     compute_policy_hash, load_action_registry, load_safety_rules, load_workflow_registry,
 };
 

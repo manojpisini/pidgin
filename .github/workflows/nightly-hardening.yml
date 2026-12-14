@@ -42,5 +42,5 @@ jobs:
           toolchain: stable
       - name: Install cargo-mutants
         run: cargo install cargo-mutants --locked
-      - name: Run mutation tests against pidgin-lang
-        run: cargo mutants -p pidgin-lang --no-times -- --test-threads=2
+      - name: Run mutation tests against pidgin-protocol
+        run: cargo mutants -p pidgin-protocol --no-times -- --test-threads=2

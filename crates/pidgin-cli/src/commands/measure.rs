@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use pidgin_lang::metrics::{estimate_tokens, measure_packet};
-use pidgin_lang::parser::parse_packet;
+use pidgin_protocol::metrics::{estimate_tokens, measure_packet};
+use pidgin_protocol::parser::parse_packet;
 
 pub fn run(file: PathBuf, json: bool) {
     let content = super::read_packet_input(&file).unwrap_or_else(|e| {

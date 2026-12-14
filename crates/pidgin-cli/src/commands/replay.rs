@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use pidgin_lang::cas::sha256_hex;
-use pidgin_lang::logging::{ChainedLedgerEntry, read_ledger_for_run};
+use pidgin_protocol::cas::sha256_hex;
+use pidgin_protocol::logging::{ChainedLedgerEntry, read_ledger_for_run};
 
 use super::canonicalize_host;
 

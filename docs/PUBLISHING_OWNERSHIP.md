@@ -1,13 +1,13 @@
 # Publishing Ownership
 
-Pidgin has one core contract: `pidgin-lang` owns PGN grammar, validation, safety,
+Pidgin has one core contract: `pidgin-protocol` owns PGN grammar, validation, safety,
 resolution, expansion, and protocol semantics. Everything else wraps it.
 
 ## Core
 
 Published and versioned together:
 
-- `pidgin-lang`
+- `pidgin-protocol`
 - `pidgin-cli` / `pgn`
 
 ## Core-adjacent

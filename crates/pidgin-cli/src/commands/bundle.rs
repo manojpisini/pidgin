@@ -2,11 +2,11 @@ use std::fs;
 use std::path::PathBuf;
 
 use clap::Subcommand;
-use pidgin_lang::bundle::{PgnbBundle, pack_bundle, verify_bundle};
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::receipt::issue_receipt;
-use pidgin_lang::resolver::{ResolverContext, resolve_all};
-use pidgin_lang::safety::check_safety;
+use pidgin_protocol::bundle::{PgnbBundle, pack_bundle, verify_bundle};
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::receipt::issue_receipt;
+use pidgin_protocol::resolver::{ResolverContext, resolve_all};
+use pidgin_protocol::safety::check_safety;
 
 use super::{canonicalize_host, get_required_inputs, load_pipeline_configs};
 

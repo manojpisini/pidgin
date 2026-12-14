@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
-use pidgin_lang::ast::FieldValue;
-use pidgin_lang::parser::parse_packet;
+use pidgin_protocol::ast::FieldValue;
+use pidgin_protocol::parser::parse_packet;
 
 pub fn run(old_file: PathBuf, new_file: PathBuf, json: bool) {
     let old_raw = fs::read_to_string(&old_file).unwrap_or_else(|e| {

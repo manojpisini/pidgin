@@ -1,11 +1,11 @@
 use std::fs;
 use std::path::PathBuf;
 
-use pidgin_lang::ast::{Directive, FieldValue};
-use pidgin_lang::cas::sha256_hex;
-use pidgin_lang::logging::{ApprovalRecord, LedgerEntry, append_ledger_entry, iso8601_utc_now, record_approval};
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::validator::syntax::validate_syntax;
+use pidgin_protocol::ast::{Directive, FieldValue};
+use pidgin_protocol::cas::sha256_hex;
+use pidgin_protocol::logging::{ApprovalRecord, LedgerEntry, append_ledger_entry, iso8601_utc_now, record_approval};
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::validator::syntax::validate_syntax;
 
 use super::canonicalize_host;
 
@@ -61,10 +61,10 @@ pub fn run(file: PathBuf, host: PathBuf) {
         .fields
         .get("ttl")
         .and_then(|v| match v {
-            FieldValue::Scalar(s) => pidgin_lang::state::parse_ttl_secs(s),
+            FieldValue::Scalar(s) => pidgin_protocol::state::parse_ttl_secs(s),
             _ => None,
         })
-        .map(|secs| pidgin_lang::state::now_epoch_secs().saturating_add(secs));
+        .map(|secs| pidgin_protocol::state::now_epoch_secs().saturating_add(secs));
 
     let record = ApprovalRecord {
         run_id: packet.run_id.clone(),

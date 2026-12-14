@@ -1,21 +1,21 @@
 use std::fs;
 use std::path::PathBuf;
 
-use pidgin_lang::ast::{Directive, FieldValue};
-use pidgin_lang::cas::sha256_hex;
-use pidgin_lang::context::build_context_plan;
-use pidgin_lang::logging::{
+use pidgin_protocol::ast::{Directive, FieldValue};
+use pidgin_protocol::cas::sha256_hex;
+use pidgin_protocol::context::build_context_plan;
+use pidgin_protocol::logging::{
     LedgerEntry, append_ledger_entry, has_valid_approval_for_packet, iso8601_utc_now,
 };
-use pidgin_lang::memory::check_memory_write_gate;
-use pidgin_lang::registry::{compute_policy_hash, evaluate_custom_policies, load_custom_policies};
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::receipt::issue_receipt;
-use pidgin_lang::resolver::{ResolutionStatus, ResolverContext, resolve_all};
-use pidgin_lang::safety::{SafetyRuleId, check_resolved_refs_safety, check_safety};
-use pidgin_lang::state::verify_capability_attenuation;
-use pidgin_lang::validator::schema::validate_schema;
-use pidgin_lang::validator::syntax::validate_syntax;
+use pidgin_protocol::memory::check_memory_write_gate;
+use pidgin_protocol::registry::{compute_policy_hash, evaluate_custom_policies, load_custom_policies};
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::receipt::issue_receipt;
+use pidgin_protocol::resolver::{ResolutionStatus, ResolverContext, resolve_all};
+use pidgin_protocol::safety::{SafetyRuleId, check_resolved_refs_safety, check_safety};
+use pidgin_protocol::state::verify_capability_attenuation;
+use pidgin_protocol::validator::schema::validate_schema;
+use pidgin_protocol::validator::syntax::validate_syntax;
 
 use super::{canonicalize_host, get_required_inputs, load_pipeline_configs, read_packet_input};
 

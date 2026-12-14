@@ -87,7 +87,7 @@ pgn verify-receipt receipt.json packet.pgn --host . --json
 
 ### C / C++ (`include/pidgin.h`)
 
-Link against `pidgin_lang` (`pidgin_lang.dll` on Windows, `libpidgin_lang.so` on Linux, `libpidgin_lang.dylib` on macOS):
+Link against `pidgin_protocol` (`pidgin_protocol.dll` on Windows, `libpidgin_protocol.so` on Linux, `libpidgin_protocol.dylib` on macOS):
 
 ```c
 #include "pidgin.h"

@@ -3,7 +3,7 @@ use std::io::Read;
 use std::path::PathBuf;
 
 use clap::Subcommand;
-use pidgin_lang::cas::{blob_path, put_blob_bytes, put_blob_file, verify_blob};
+use pidgin_protocol::cas::{blob_path, put_blob_bytes, put_blob_file, verify_blob};
 
 use super::canonicalize_host;
 

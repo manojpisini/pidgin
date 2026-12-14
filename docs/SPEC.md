@@ -204,7 +204,7 @@ Run `pgn init` to scaffold all five files with sensible defaults.
 | 4 | Configuration error (missing paths, malformed YAML) |
 | 5 | Internal error (should never happen — file a bug) |
 
-> **Stage Ordering Contract (`wf` and `mode`):** Schema Validation runs before the Safety Gate. Therefore, an unrecognized `wf` (`PGN_E002`) or disallowed `mode` (`PGN_E003`) exits with code **`1`** in `pgn run` / `pgn validate`, while `pgn check` reports both `[PGN_E002]`/`[PGN_E003]` and `[SG-5]`/`[SG-6]` with exit code **`1`**. SG-5 and SG-6 in the Safety Gate serve as **defense-in-depth** and are directly tested in `pidgin-lang` unit tests with schema validation bypassed.
+> **Stage Ordering Contract (`wf` and `mode`):** Schema Validation runs before the Safety Gate. Therefore, an unrecognized `wf` (`PGN_E002`) or disallowed `mode` (`PGN_E003`) exits with code **`1`** in `pgn run` / `pgn validate`, while `pgn check` reports both `[PGN_E002]`/`[PGN_E003]` and `[SG-5]`/`[SG-6]` with exit code **`1`**. SG-5 and SG-6 in the Safety Gate serve as **defense-in-depth** and are directly tested in `pidgin-protocol` unit tests with schema validation bypassed.
 >
 > **Canonical Hash & Approval Binding (SG-9 / I11):** `packet_hash=` binds `@approval` to `PgnPacket::canonical_sha256()`, which hashes the normalized directive, `run_id`, and all sorted fields (including `note`, excluding comments/whitespace/key order).
 

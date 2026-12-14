@@ -1,4 +1,4 @@
-# pidgin-lang
+# pidgin-protocol
 
 Core Rust library for the **Pidgin** agent handoff protocol (`rlib` + C `cdylib` + `wasm32-unknown-unknown`).
 
@@ -12,8 +12,8 @@ Core Rust library for the **Pidgin** agent handoff protocol (`rlib` + C `cdylib`
 ## Usage
 
 ```rust
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::validator::syntax::validate_syntax;
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::validator::syntax::validate_syntax;
 
 let pkt = parse_packet("@run t.1\nwf=generic_review\nmode=draft\nin=[file:docs/a.md]\nout=[notes]\ndo=[draft]\ndeny=[publish]\nrisk=low\nhuman=yes")?;
 assert!(validate_syntax(&pkt).is_empty());

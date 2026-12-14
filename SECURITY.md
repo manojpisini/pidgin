@@ -15,7 +15,7 @@ Please include:
 ## Security Design Guarantees
 
 - **Fail-closed core**: Ambiguous, malformed, or unresolvable packets never produce executable output.
-- **Zero-network core**: `pidgin-lang` makes no outbound network calls.
+- **Zero-network core**: `pidgin-protocol` makes no outbound network calls.
 - **Note isolation (`SG-7`)**: The `note` field is treated as opaque data and never interpreted by validation, safety, or routing stages.
 - **Cryptographic receipts**: Receipts commit to raw packet hash, `policy_sha256`, and resolved file digests, with optional HMAC-SHA256 and Ed25519 (`ed25519-dalek`) signatures.
 - **Supply chain**: Python releases use GitHub Actions OIDC Trusted Publishing and PEP 740 build attestations.

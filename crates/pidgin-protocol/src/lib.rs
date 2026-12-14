@@ -97,7 +97,7 @@
 //! # Quick Start
 //!
 //! ```bash
-//! cargo install pidgin-lang
+//! cargo install pidgin-protocol
 //! pgn init                   # scaffold .pidgin/ config
 //! pgn parse examples/basic/generic_task.pgn
 //! pgn run examples/basic/generic_task.pgn
@@ -356,7 +356,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! pidgin-lang = "0.1"
+//! pidgin-protocol = "0.1"
 //! ```
 //!
 //! Then compose your own pipeline using [`parser::parse_packet`],
@@ -365,9 +365,9 @@
 //! [`receipt::issue_receipt`]:
 //!
 //! ```rust
-//! use pidgin_lang::cbor::encode_packet_cbor;
-//! use pidgin_lang::parser::parse_packet;
-//! use pidgin_lang::validator::syntax::validate_syntax;
+//! use pidgin_protocol::cbor::encode_packet_cbor;
+//! use pidgin_protocol::parser::parse_packet;
+//! use pidgin_protocol::validator::syntax::validate_syntax;
 //!
 //! let packet = parse_packet(
 //!     "@run my.task\nwf=generic_review\nmode=draft\nin=[file:docs/a.md]\nout=[notes]\ndo=[draft]\ndeny=[publish]\nrisk=low\nhuman=yes",

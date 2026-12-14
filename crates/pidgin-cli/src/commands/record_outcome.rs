@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use pidgin_lang::logging::iso8601_utc_now;
-use pidgin_lang::router::{ExecutorOutcome, record_outcome};
+use pidgin_protocol::logging::iso8601_utc_now;
+use pidgin_protocol::router::{ExecutorOutcome, record_outcome};
 
 use super::canonicalize_host;
 

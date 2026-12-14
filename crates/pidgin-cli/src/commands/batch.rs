@@ -1,12 +1,12 @@
 use std::fs;
 use std::path::PathBuf;
 
-use pidgin_lang::ast::{Directive, FieldValue};
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::resolver::{ResolutionStatus, ResolverContext, resolve_all};
-use pidgin_lang::safety::check_safety;
-use pidgin_lang::validator::schema::validate_schema;
-use pidgin_lang::validator::syntax::validate_syntax;
+use pidgin_protocol::ast::{Directive, FieldValue};
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::resolver::{ResolutionStatus, ResolverContext, resolve_all};
+use pidgin_protocol::safety::check_safety;
+use pidgin_protocol::validator::schema::validate_schema;
+use pidgin_protocol::validator::syntax::validate_syntax;
 
 use super::{canonicalize_host, get_required_inputs, load_pipeline_configs};
 

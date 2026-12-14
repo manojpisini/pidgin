@@ -1,9 +1,9 @@
 use std::fs;
 use std::path::PathBuf;
 
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::registry::{evaluate_custom_policies, load_custom_policies};
-use pidgin_lang::safety::check_safety;
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::registry::{evaluate_custom_policies, load_custom_policies};
+use pidgin_protocol::safety::check_safety;
 
 use super::{canonicalize_host, load_pipeline_configs};
 

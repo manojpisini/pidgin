@@ -1,15 +1,15 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use pidgin_lang::ast::{FieldValue, PgnPacket};
-use pidgin_lang::expander::expand_to_run_packet;
-use pidgin_lang::logging::{LogEvent, log_event};
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::registry::{ActionRegistry, SafetyRules, WorkflowRegistry};
-use pidgin_lang::resolver::{ReferenceAliases, ResolverContext, load_aliases, resolve_all};
-use pidgin_lang::safety::{check_resolved_refs_safety, check_safety};
-use pidgin_lang::validator::schema::validate_schema;
-use pidgin_lang::validator::syntax::validate_syntax;
+use pidgin_protocol::ast::{FieldValue, PgnPacket};
+use pidgin_protocol::expander::expand_to_run_packet;
+use pidgin_protocol::logging::{LogEvent, log_event};
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::registry::{ActionRegistry, SafetyRules, WorkflowRegistry};
+use pidgin_protocol::resolver::{ReferenceAliases, ResolverContext, load_aliases, resolve_all};
+use pidgin_protocol::safety::{check_resolved_refs_safety, check_safety};
+use pidgin_protocol::validator::schema::validate_schema;
+use pidgin_protocol::validator::syntax::validate_syntax;
 
 pub fn read_packet_input(file: &Path) -> std::io::Result<String> {
     if file == Path::new("-") {
@@ -37,17 +37,17 @@ pub fn load_pipeline_configs(host: &Path) -> PipelineConfig {
     let config_dir = host.join(".pidgin");
     PipelineConfig {
         workflows: load_or_exit(
-            pidgin_lang::registry::load_workflow_registry(
+            pidgin_protocol::registry::load_workflow_registry(
                 &config_dir.join("WORKFLOW_REGISTRY.yaml"),
             ),
             "workflow registry",
         ),
         actions: load_or_exit(
-            pidgin_lang::registry::load_action_registry(&config_dir.join("ACTION_REGISTRY.yaml")),
+            pidgin_protocol::registry::load_action_registry(&config_dir.join("ACTION_REGISTRY.yaml")),
             "action registry",
         ),
         safety_rules: load_or_exit(
-            pidgin_lang::registry::load_safety_rules(&config_dir.join("SAFETY_RULES.yaml")),
+            pidgin_protocol::registry::load_safety_rules(&config_dir.join("SAFETY_RULES.yaml")),
             "safety rules",
         ),
         aliases: load_or_exit(

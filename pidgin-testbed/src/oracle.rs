@@ -1,5 +1,5 @@
 //! Independent, deliberately naive reference oracle derived solely from SPEC.md.
-//! Shares zero code with `pidgin-lang` so bugs in both are caught by differential testing.
+//! Shares zero code with `pidgin-protocol` so bugs in both are caught by differential testing.
 
 use std::collections::{BTreeMap, HashSet};
 

@@ -4,16 +4,16 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
-use pidgin_lang::cas::sha256_hex;
-use pidgin_lang::expander::expand_to_run_packet;
-use pidgin_lang::logging::iso8601_utc_now;
-use pidgin_lang::parser::parse_packet;
-use pidgin_lang::resolver::{ResolutionStatus, ResolverContext, resolve_all};
-use pidgin_lang::router::{ExecutorOutcome, record_outcome, route_with_outcomes};
-use pidgin_lang::safety::{check_resolved_refs_safety, check_safety};
-use pidgin_lang::state::{RunState, advance_run_state};
-use pidgin_lang::validator::schema::validate_schema;
-use pidgin_lang::validator::syntax::validate_syntax;
+use pidgin_protocol::cas::sha256_hex;
+use pidgin_protocol::expander::expand_to_run_packet;
+use pidgin_protocol::logging::iso8601_utc_now;
+use pidgin_protocol::parser::parse_packet;
+use pidgin_protocol::resolver::{ResolutionStatus, ResolverContext, resolve_all};
+use pidgin_protocol::router::{ExecutorOutcome, record_outcome, route_with_outcomes};
+use pidgin_protocol::safety::{check_resolved_refs_safety, check_safety};
+use pidgin_protocol::state::{RunState, advance_run_state};
+use pidgin_protocol::validator::schema::validate_schema;
+use pidgin_protocol::validator::syntax::validate_syntax;
 
 use super::{canonicalize_host, get_required_inputs, load_pipeline_configs};
 

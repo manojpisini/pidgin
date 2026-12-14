@@ -29,6 +29,6 @@ Contributions are welcome. Every change to the protocol, safety rules, CLI, or S
 
 ## Pull Request Guidelines
 
-- Keep protocol parsing and safety logic in `crates/pidgin-lang`; adapters and SDKs must remain thin wrappers.
+- Keep protocol parsing and safety logic in `crates/pidgin-protocol`; adapters and SDKs must remain thin wrappers.
 - Add a regression case under `pidgin-testbed/cases/` for any bug fix in parsing, validation, resolution, or safety rules.
 - Ensure `cargo clippy --workspace -- -D warnings` and `pgn-sim cases` pass before submitting.

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use clap::Subcommand;
-use pidgin_lang::memory::{MemoryTier, get_memory, prune_expired_memory, put_memory};
+use pidgin_protocol::memory::{MemoryTier, get_memory, prune_expired_memory, put_memory};
 
 use super::canonicalize_host;
 
