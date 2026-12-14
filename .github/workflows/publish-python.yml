@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: "Package directory under python/ (or 'all')"
+        description: "Package name (or 'all')"
         required: true
         default: "all"
 
@@ -19,19 +19,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package:
-          - pidgin-python
-          - pidgin-pydantic
-          - pidgin-langgraph
-          - pidgin-crewai
-          - pidgin-deepagents
+        include:
+          - package: pidgin-python
+            dir: python/pidgin-python
+            out: ../../dist/pidgin-python
+          - package: pidgin-pydantic
+            dir: python/adapters/pidgin-pydantic
+            out: ../../../dist/pidgin-pydantic
+          - package: pidgin-langgraph
+            dir: python/adapters/pidgin-langgraph
+            out: ../../../dist/pidgin-langgraph
+          - package: pidgin-crewai
+            dir: python/adapters/pidgin-crewai
+            out: ../../../dist/pidgin-crewai
+          - package: pidgin-deepagents
+            dir: python/adapters/pidgin-deepagents
+            out: ../../../dist/pidgin-deepagents
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - name: Build wheel and sdist
         if: github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == matrix.package
-        working-directory: python/${{ matrix.package }}
-        run: uv build --out-dir ../../dist/${{ matrix.package }}
+        working-directory: ${{ matrix.dir }}
+        run: uv build --out-dir ${{ matrix.out }}
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == matrix.package
         with:
@@ -50,7 +60,7 @@ jobs:
           - pidgin-langgraph
           - pidgin-crewai
           - pidgin-deepagents
-    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == 'workflow_dispatch'
     environment:
       name: pypi
       url: https://pypi.org/p/${{ matrix.package }}
