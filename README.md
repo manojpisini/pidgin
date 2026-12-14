@@ -1,5 +1,27 @@
 # Pidgin
 
+[![CI](https://github.com/manojpisini/pidgin/actions/workflows/ci.yml/badge.svg)](https://github.com/manojpisini/pidgin/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/manojpisini/pidgin)](https://github.com/manojpisini/pidgin/releases)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
+
+[![pidgin-lang](https://img.shields.io/crates/v/pidgin-lang?label=pidgin-lang)](https://crates.io/crates/pidgin-lang)
+[![docs.rs](https://img.shields.io/docsrs/pidgin-lang)](https://docs.rs/pidgin-lang)
+[![pidgin-cli](https://img.shields.io/crates/v/pidgin-cli?label=pidgin-cli)](https://crates.io/crates/pidgin-cli)
+[![pidgin-server](https://img.shields.io/crates/v/pidgin-server?label=pidgin-server)](https://crates.io/crates/pidgin-server)
+
+[![pidgin-python](https://img.shields.io/pypi/v/pidgin-python?label=pidgin-python)](https://pypi.org/project/pidgin-python/)
+[![pidgin-pydantic](https://img.shields.io/pypi/v/pidgin-pydantic?label=pidgin-pydantic)](https://pypi.org/project/pidgin-pydantic/)
+[![pidgin-langgraph](https://img.shields.io/pypi/v/pidgin-langgraph?label=pidgin-langgraph)](https://pypi.org/project/pidgin-langgraph/)
+[![pidgin-crewai](https://img.shields.io/pypi/v/pidgin-crewai?label=pidgin-crewai)](https://pypi.org/project/pidgin-crewai/)
+[![pidgin-deepagents](https://img.shields.io/pypi/v/pidgin-deepagents?label=pidgin-deepagents)](https://pypi.org/project/pidgin-deepagents/)
+
+[![Rust 2024](https://img.shields.io/badge/rust-2024-orange.svg?logo=rust)](https://www.rust-lang.org/)
+[![uv](https://img.shields.io/badge/python-3.11%2B%20%7C%20uv-3776AB.svg?logo=python&logoColor=white)](https://docs.astral.sh/uv/)
+[![Go](https://img.shields.io/badge/go-1.22%2B-00ADD8.svg?logo=go&logoColor=white)](sdk/go)
+[![TypeScript](https://img.shields.io/badge/typescript-strict-3178C6.svg?logo=typescript&logoColor=white)](sdk/typescript)
+[![C ABI](https://img.shields.io/badge/C%20ABI-pidgin.h-A8B9CC.svg?logo=c&logoColor=white)](include/pidgin.h)
+[![WASM](https://img.shields.io/badge/wasm32-unknown--unknown-654FF0.svg?logo=webassembly&logoColor=white)](crates/pidgin-lang)
+
 **A deterministic, local-first agent handoff protocol and verifiable execution substrate.**
 
 Pidgin replaces fragile natural-language agent handoffs with a compact, human-readable `.pgn` packet (typically 9 lines) that is parsed, syntax- and schema-validated, gated by 9 fail-closed safety rules (`SG-1` through `SG-9`), resolved against canonical host registries, and expanded into an executable specification — without calling an LLM or opening a network socket in the core runtime.
@@ -85,6 +107,26 @@ pgn stdio-server --host .
 | `3` | Unresolved required input reference (`SG-8`) |
 | `4` | Host `.pidgin/` configuration error |
 | `5` | Runtime / I/O error |
+
+---
+
+## Packages, SDKs & Adapters
+
+| Package | Surface / Purpose | Registry / Path |
+|---------|-------------------|-----------------|
+| `pidgin-lang` | Core Rust parser, safety gate (`SG-1`–`SG-9`), Ed25519 receipts, C ABI, WASM | [crates.io](https://crates.io/crates/pidgin-lang) · [docs.rs](https://docs.rs/pidgin-lang) · [crates/pidgin-lang](crates/pidgin-lang) |
+| `pidgin-cli` (`pgn`) | CLI, `pgn keygen`, `pgn stdio-server`, `pgn explain`, `pgn verify-receipt` | [crates.io](https://crates.io/crates/pidgin-cli) · [crates/pidgin-cli](crates/pidgin-cli) |
+| `pidgin-server` | Axum HTTP server (`/api/v1/check`, `/expand`, `/run`) | [crates.io](https://crates.io/crates/pidgin-server) · [wrappers/pidgin-server](wrappers/pidgin-server) |
+| `pidgin-pyo3` | Native `cp311-abi3` Python bindings (`maturin`) | [crates/pidgin-pyo3](crates/pidgin-pyo3) |
+| `pidgin-python` | Zero-dependency Python sync/async runtime (`Pidgin`, `AsyncPidgin`) | [PyPI](https://pypi.org/project/pidgin-python/) · [python/pidgin-python](python/pidgin-python) |
+| `pidgin-pydantic` | Typed Pydantic v2 models (`PgnPacket`, `PgnBaseModel`) | [PyPI](https://pypi.org/project/pidgin-pydantic/) · [python/adapters/pidgin-pydantic](python/adapters/pidgin-pydantic) |
+| `pidgin-langgraph` | LangGraph gate nodes and conditional routing | [PyPI](https://pypi.org/project/pidgin-langgraph/) · [python/adapters/pidgin-langgraph](python/adapters/pidgin-langgraph) |
+| `pidgin-crewai` | CrewAI tool wrappers and handoff guards | [PyPI](https://pypi.org/project/pidgin-crewai/) · [python/adapters/pidgin-crewai](python/adapters/pidgin-crewai) |
+| `pidgin-deepagents` | Deep Agents handoff guard and tool wrappers | [PyPI](https://pypi.org/project/pidgin-deepagents/) · [python/adapters/pidgin-deepagents](python/adapters/pidgin-deepagents) |
+| C / C++ ABI | `include/pidgin.h` + `pidgin_lang.dll` / `.so` / `.dylib` | [include/pidgin.h](include/pidgin.h) |
+| Go SDK | `github.com/manojpisini/pidgin/sdk/go` | [sdk/go](sdk/go) |
+| TypeScript SDK | `PidginClient` with strict types & typed errors | [sdk/typescript](sdk/typescript) |
+| `pidgin-testbed` (`pgn-sim`) | Independent conformance & differential testbed (43 cases) | [pidgin-testbed](pidgin-testbed) |
 
 ---
 
