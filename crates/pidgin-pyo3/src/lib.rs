@@ -32,7 +32,7 @@ fn validate_packet(pgn: &str) -> PyResult<String> {
     if !errs.is_empty() {
         let msg = errs
             .into_iter()
-            .map(|e| e.to_string())
+            .map(|e| format!("[{}] {}", e.code, e.message))
             .collect::<Vec<_>>()
             .join("; ");
         return Err(PyValueError::new_err(msg));

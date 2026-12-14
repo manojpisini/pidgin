@@ -5,8 +5,8 @@ use pidgin_lang::cas::put_blob_bytes;
 use pidgin_lang::context::build_context_plan;
 use pidgin_lang::memory::{MemoryTier, check_memory_write_gate, put_memory};
 use pidgin_lang::parser::parse_packet;
-use pidgin_lang::registry::{load_action_registry, load_safety_rules, load_workflow_registry};
-use pidgin_lang::resolver::{ResolutionStatus, ResolverContext, load_aliases, resolve_all};
+use pidgin_lang::registry::{ActionRegistry, SafetyRules, WorkflowRegistry};
+use pidgin_lang::resolver::{ReferenceAliases, ResolutionStatus, ResolverContext, resolve_all};
 use pidgin_lang::safety::{SafetyRuleId, check_safety};
 use pidgin_lang::validator::schema::validate_schema;
 use pidgin_lang::validator::syntax::validate_syntax;
@@ -14,11 +14,19 @@ use pidgin_lang::validator::syntax::validate_syntax;
 #[test]
 fn conformance_end_to_end_suite() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let cfg_dir = repo_root.join(".pidgin");
-    let actions = load_action_registry(&cfg_dir.join("ACTION_REGISTRY.yaml")).unwrap();
-    let safety = load_safety_rules(&cfg_dir.join("SAFETY_RULES.yaml")).unwrap();
-    let workflows = load_workflow_registry(&cfg_dir.join("WORKFLOW_REGISTRY.yaml")).unwrap();
-    let aliases = load_aliases(&cfg_dir.join("REFERENCE_ALIASES.yaml")).unwrap();
+    let actions: ActionRegistry = serde_yaml::from_str(
+        "safe: [read, retrieve, summarize, classify, draft, review, score, rank, flag, compare, extract, package, validate, log, index]\ncontrolled: [patch, move, rename, update, append, reindex, optimize, compress, expand, rerank]\nhuman_gated: [publish, send, delete, moderate, archive, credential, approve, reject, promote_memory, change_policy, external_action]\n",
+    )
+    .unwrap();
+    let safety: SafetyRules = serde_yaml::from_str(
+        "private_paths: [\".env\", \".env.*\", \"*.key\", \"*.pem\", \".git/\", \"**/secrets/**\", \"**/.ssh/**\"]\nhuman_required:\n  actions: [publish, send, delete, moderate, credential, promote_memory, external_action]\n  risk_levels: [high, crit]\n",
+    )
+    .unwrap();
+    let workflows: WorkflowRegistry = serde_yaml::from_str(
+        "workflows:\n  generic_review:\n    description: Review\n    risk_default: med\n    allowed_modes: [draft, review, approval]\n    required_inputs: [primary_subject, source_refs]\n    expected_outputs: [review_notes]\n    recommended_executor: claude-code\n    fallback_executor: opencode\n",
+    )
+    .unwrap();
+    let aliases: ReferenceAliases = serde_yaml::from_str("aliases: {}\ncommon: {}\n").unwrap();
 
     // 1. Canonicalization invariance (key order & comments)
     let p1 = parse_packet("# c1\n@run c.1\nwf=generic_review\nmode=draft\nin=[a]\nout=[b]").unwrap();
