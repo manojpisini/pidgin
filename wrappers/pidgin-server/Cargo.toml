@@ -5,7 +5,7 @@ edition = "2024"
 description = "HTTP server for the Pidgin agent handoff protocol"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/manojpisini/pidgin"
-homepage = "https://github.com/manojpisini/pidgin"
+
 
 [dependencies]
 axum = { version = "0.7", features = ["json"] }
