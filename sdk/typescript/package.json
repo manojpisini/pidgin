@@ -1,8 +1,25 @@
 {
   "name": "pidgin-sdk",
   "version": "0.1.0",
+  "description": "TypeScript SDK for the Pidgin agent handoff protocol",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/manojpisini/pidgin.git",
+    "directory": "sdk/typescript"
+  },
   "type": "module",
-  "main": "index.ts",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build"
+  },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "typescript": "^7.0.2"
