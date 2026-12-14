@@ -97,6 +97,15 @@ pgn stdio-server --host .
 
 ---
 
+## Documentation & Guides
+
+- [Operator & SDK Integration Guide](docs/GUIDE.md) — host setup, `stdio-server`, Ed25519 receipts, C/Go/TypeScript/Python examples
+- [Protocol Reference (`v1`)](docs/PROTOCOL.md) — `.pgn` grammar, canonical form, namespaces, `schema: 1` JSON contract, exit codes
+- [Security Model](docs/SECURITY_MODEL.md) — pipeline isolation, `SG-1`–`SG-9`, Windows `SG-4` hardening, capability attenuation
+- [Release Plan](RELEASE_PLAN.md) & [Changelog](CHANGELOG.md)
+
+---
+
 ## Help & FAQ
 
 **Q: Why did `pgn` return exit code `2` with `SG-9`?**
