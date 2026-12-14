@@ -13,7 +13,7 @@ use pidgin_lang::validator::syntax::validate_syntax;
 
 #[test]
 fn conformance_end_to_end_suite() {
-    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let _repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let actions: ActionRegistry = serde_yaml::from_str(
         "safe: [read, retrieve, summarize, classify, draft, review, score, rank, flag, compare, extract, package, validate, log, index]\ncontrolled: [patch, move, rename, update, append, reindex, optimize, compress, expand, rerank]\nhuman_gated: [publish, send, delete, moderate, archive, credential, approve, reject, promote_memory, change_policy, external_action]\n",
     )
