@@ -1,0 +1,97 @@
+name: Release Artifacts
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-gnu
+            pgn_bin: pgn.exe
+            cdylib: pidgin_lang.dll
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            pgn_bin: pgn
+            cdylib: libpidgin_lang.so
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            pgn_bin: pgn
+            cdylib: libpidgin_lang.dylib
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+          target: ${{ matrix.target }}
+      - name: Add MSYS2 to PATH (Windows)
+        if: runner.os == 'Windows'
+        run: echo "C:\msys64\ucrt64\bin;C:\msys64\mingw64\bin;C:\msys64\usr\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build release binaries and C cdylib
+        run: cargo build --release -p pidgin-lang -p pidgin-cli --target ${{ matrix.target }}
+      - name: Package native bundle
+        shell: bash
+        run: |
+          mkdir -p dist-bundle
+          cp "target/${{ matrix.target }}/release/${{ matrix.pgn_bin }}" dist-bundle/
+          cp "target/${{ matrix.target }}/release/${{ matrix.cdylib }}" dist-bundle/
+          cp include/pidgin.h dist-bundle/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pidgin-${{ matrix.target }}
+          path: dist-bundle/*
+
+  build-wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+          target: wasm32-unknown-unknown
+      - name: Build pidgin-lang wasm32
+        run: cargo build --release -p pidgin-lang --target wasm32-unknown-unknown
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pidgin-wasm32
+          path: target/wasm32-unknown-unknown/release/pidgin_lang.wasm
+
+  build-pyo3:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          args: --release --out dist-wheels --manifest-path crates/pidgin-pyo3/Cargo.toml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pidgin-pyo3-wheels
+          path: dist-wheels/*.whl
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-native, build-wasm, build-pyo3]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/**/*
