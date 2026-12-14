@@ -53,11 +53,13 @@ jobs:
       - name: Test pidgin-python and adapters
         run: |
           $env:PGN_BIN = "$PWD\target\debug\pgn.exe"
-          foreach ($pkg in @("python/pidgin-python", "python/pidgin-pydantic", "python/pidgin-langgraph", "python/pidgin-crewai", "python/pidgin-deepagents")) {
+          foreach ($pkg in @("python/pidgin-python", "python/adapters/pidgin-pydantic", "python/adapters/pidgin-langgraph", "python/adapters/pidgin-crewai", "python/adapters/pidgin-deepagents")) {
             if (Test-Path $pkg) {
               Push-Location $pkg
-              uv run pytest
+              uv run --with pytest pytest
+              $rc = $LASTEXITCODE
               Pop-Location
+              if ($rc -ne 0) { exit $rc }
             }
           }
       - name: Run pgn-sim cases (PySdk)
