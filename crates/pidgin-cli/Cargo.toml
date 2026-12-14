@@ -1,6 +1,6 @@
 [package]
 name = "pidgin-cli"
-version = "0.2.2"
+version = "0.2.3"
 edition = "2024"
 description = "CLI for the Pidgin agent handoff protocol"
 license = "MIT OR Apache-2.0"
@@ -14,7 +14,7 @@ path = "src/main.rs"
 [dependencies]
 clap = { version = "4.6.1", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
 pidgin-protocol = { path = "../pidgin-protocol", version = "0.2.0" }
-pidgin-server = { path = "../../wrappers/pidgin-server", version = "0.2.1", optional = true }
+pidgin-server = { path = "../../wrappers/pidgin-server", version = "0.2.2", optional = true }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"], optional = true }
 serde_json = "1"
 serde_yaml = "=0.9.34"

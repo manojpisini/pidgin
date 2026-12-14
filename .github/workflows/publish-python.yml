@@ -72,10 +72,7 @@ jobs:
         with:
           name: dist-${{ matrix.package }}
           path: dist
-      - name: Publish to PyPI with Trusted Publishing & PEP 740 attestations
+      - uses: astral-sh/setup-uv@v5
+      - name: Publish to PyPI with uv publish (Trusted Publishing)
         if: github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == matrix.package
-        uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          packages-dir: dist
-          skip-existing: true
-          attestations: true
+        run: uv publish --check-url https://pypi.org/simple/ dist/*
