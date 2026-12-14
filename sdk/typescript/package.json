@@ -1,11 +1,21 @@
 {
   "name": "pidgin-sdk",
-  "version": "0.1.0",
-  "description": "TypeScript SDK for the Pidgin agent handoff protocol",
+  "version": "0.1.1",
+  "description": "TypeScript / Node.js SDK for the Pidgin deterministic agent handoff protocol",
+  "homepage": "https://github.com/manojpisini/pidgin#readme",
   "license": "MIT OR Apache-2.0",
+  "keywords": [
+    "pidgin",
+    "agents",
+    "handoff",
+    "protocol",
+    "safety",
+    "typescript",
+    "llm"
+  ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/manojpisini/pidgin.git",
+    "url": "git+https://github.com/manojpisini/pidgin.git",
     "directory": "sdk/typescript"
   },
   "type": "module",

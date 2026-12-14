@@ -4,8 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pidgin-deepagents"
-version = "0.2.0"
+version = "0.2.1"
 description = "Deep Agents integration for the Pidgin agent handoff protocol (PGN)"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "pidgin-pydantic>=0.1",
