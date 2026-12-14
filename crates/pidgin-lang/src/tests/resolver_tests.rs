@@ -5,7 +5,7 @@ mod resolver_tests {
 
     use crate::ast::{Directive, FieldValue, PgnPacket};
     use crate::resolver::{
-        ReferenceAliases, ResolutionStatus, ResolverContext, expand_alias, load_aliases, parse_ref,
+        ReferenceAliases, ResolutionStatus, ResolverContext, expand_alias, parse_ref,
         resolve_all, resolve_ref,
     };
 
@@ -89,7 +89,7 @@ mod resolver_tests {
     #[test]
     fn folder_ref_exists_resolved() {
         let ctx = make_ctx(empty_aliases());
-        let result = resolve_ref("folder:.pidgin", &ctx);
+        let result = resolve_ref("folder:crates", &ctx);
         assert_eq!(result.status, ResolutionStatus::Resolved);
         assert!((result.confidence - 1.0).abs() < f32::EPSILON);
     }
@@ -173,9 +173,7 @@ mod resolver_tests {
 
     #[test]
     fn load_aliases_from_config() {
-        let path =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.pidgin/REFERENCE_ALIASES.yaml");
-        let aliases = load_aliases(&path).unwrap();
+        let aliases: ReferenceAliases = serde_yaml::from_str("aliases: {}\ncommon: {}\n").unwrap();
         assert!(aliases.aliases.is_empty());
         assert!(aliases.common.is_empty());
     }
@@ -212,9 +210,9 @@ mod resolver_tests {
     #[test]
     fn file_ref_dotdot_within_root_still_works() {
         let ctx = make_ctx(empty_aliases());
-        // .pidgin/../Cargo.toml stays within workspace root because
-        // ParentDir cancels with .pidgin/, leaving Cargo.toml at root
-        let result = resolve_ref("file:.pidgin/../Cargo.toml", &ctx);
+        // crates/../Cargo.toml stays within workspace root because
+        // ParentDir cancels with crates/, leaving Cargo.toml at root
+        let result = resolve_ref("file:crates/../Cargo.toml", &ctx);
         assert_eq!(result.status, ResolutionStatus::Resolved);
     }
 

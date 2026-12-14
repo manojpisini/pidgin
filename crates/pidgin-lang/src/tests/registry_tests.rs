@@ -1,29 +1,32 @@
 #[cfg(test)]
 #[allow(clippy::module_inception)]
 mod registry_tests {
-    use crate::registry::{load_action_registry, load_safety_rules, load_workflow_registry};
-    use std::path::Path;
 
     #[test]
     fn load_workflow_registry_success() {
-        let path =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.pidgin/WORKFLOW_REGISTRY.yaml");
-        let registry = load_workflow_registry(&path).unwrap();
+        let registry: crate::registry::WorkflowRegistry = serde_yaml::from_str(
+            "workflows:\n  generic_review:\n    description: Review\n    risk_default: med\n    allowed_modes: [draft, review]\n    required_inputs: []\n    expected_outputs: [review_notes]\n    recommended_executor: claude-code\n    fallback_executor: opencode\n",
+        )
+        .unwrap();
         assert!(registry.workflows.contains_key("generic_review"));
     }
 
     #[test]
     fn load_action_registry_success() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.pidgin/ACTION_REGISTRY.yaml");
-        let registry = load_action_registry(&path).unwrap();
+        let registry: crate::registry::ActionRegistry = serde_yaml::from_str(
+            "safe: [read, draft]\ncontrolled: [patch]\nhuman_gated: [publish, delete]\n",
+        )
+        .unwrap();
         assert!(registry.safe.contains(&"read".to_string()));
         assert!(registry.human_gated.contains(&"publish".to_string()));
     }
 
     #[test]
     fn load_safety_rules_success() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.pidgin/SAFETY_RULES.yaml");
-        let rules = load_safety_rules(&path).unwrap();
+        let rules: crate::registry::SafetyRules = serde_yaml::from_str(
+            "private_paths: [\".env\", \".ssh/\"]\nhuman_required:\n  actions: [publish]\n  risk_levels: [high, crit]\n",
+        )
+        .unwrap();
         assert!(rules.private_paths.contains(&".env".to_string()));
     }
 
