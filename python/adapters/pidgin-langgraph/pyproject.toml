@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pidgin-langgraph"
-version = "0.1.1"
+version = "0.2.2"
 description = "LangGraph StateGraph integration for Pidgin"
 readme = "README.md"
 requires-python = ">=3.11"
