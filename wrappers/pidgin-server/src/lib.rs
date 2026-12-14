@@ -361,3 +361,83 @@ pub async fn serve(bind: SocketAddr, host: PathBuf) -> Result<(), ServerError> {
         .await
         .map_err(|e| ServerError::Internal(format!("server error: {}", e)))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+
+    fn setup_host(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("pidgin_srv_{name}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let cfg = dir.join(".pidgin");
+        std::fs::create_dir_all(&cfg).unwrap();
+        std::fs::create_dir_all(dir.join("docs")).unwrap();
+        std::fs::write(dir.join("docs/a.md"), "ok").unwrap();
+        std::fs::write(
+            cfg.join("WORKFLOW_REGISTRY.yaml"),
+            "workflows:\n  generic_review:\n    description: Test review\n    risk_default: med\n    allowed_modes: [draft, review]\n    required_inputs: []\n    expected_outputs: [notes]\n    recommended_executor: codex\n    fallback_executor: claude\n",
+        )
+        .unwrap();
+        std::fs::write(
+            cfg.join("ACTION_REGISTRY.yaml"),
+            "safe: [draft, review]\ncontrolled: []\nhuman_gated: [publish, delete]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            cfg.join("SAFETY_RULES.yaml"),
+            "private_paths: [\".env\", \".ssh/\", \"*.pem\"]\nhuman_required:\n  actions: [publish, delete]\n  risk_levels: [high, crit]\n",
+        )
+        .unwrap();
+        std::fs::write(cfg.join("REFERENCE_ALIASES.yaml"), "aliases: {}\ncommon: {}\n").unwrap();
+        dir
+    }
+
+    async fn http_post(addr: SocketAddr, path: &str, body: &str) -> (u16, String) {
+        let path = path.to_string();
+        let body = body.to_string();
+        tokio::task::spawn_blocking(move || {
+            let mut stream = std::net::TcpStream::connect(addr).unwrap();
+            let req = format!(
+                "POST {path} HTTP/1.1\r\nHost: {addr}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            stream.write_all(req.as_bytes()).unwrap();
+            let mut resp = String::new();
+            stream.read_to_string(&mut resp).unwrap();
+            let status = resp
+                .lines()
+                .next()
+                .and_then(|l| l.split_whitespace().nth(1))
+                .and_then(|s| s.parse::<u16>().ok())
+                .unwrap_or(0);
+            let resp_body = resp.split("\r\n\r\n").nth(1).unwrap_or("").to_string();
+            (status, resp_body)
+        })
+        .await
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn server_check_and_sg4_block() {
+        let host = setup_host("check");
+        let state = Arc::new(AppState::load(&host).unwrap());
+        let app = build_router(state);
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+
+        let ok_body = "@run t.1\nwf=generic_review\nmode=draft\nin=[file:docs/a.md]\nout=[notes]\ndo=[draft]\ndeny=[publish]\nrisk=low\nhuman=yes";
+        let (st, resp) = http_post(addr, "/api/v1/run", ok_body).await;
+        assert_eq!(st, 200, "unexpected status {st}: {resp}");
+        assert!(resp.contains("\"ok\":true"));
+
+        let bad_body = "@run t.2\nwf=generic_review\nmode=draft\nin=[file:.env]\nout=[notes]\ndo=[draft]\ndeny=[publish]\nrisk=low\nhuman=yes";
+        let (st_bad, resp_bad) = http_post(addr, "/api/v1/run", bad_body).await;
+        assert_eq!(st_bad, 403, "expected 403 for SG-4, got {st_bad}: {resp_bad}");
+
+        let _ = std::fs::remove_dir_all(&host);
+    }
+}
